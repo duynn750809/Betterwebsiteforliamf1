@@ -1,0 +1,2802 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liam F1 Vietnam — Mô phỏng 3D Liền Khối, Đánh giá & Tư vấn Eco-Homestay (v8)</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEME (ECO-TECH EMERALD / OCEAN — LIGHT & DARK MODE)
+       ========================================================================== */
+    :root {
+      --bg: #f2f7f5;
+      --bg-alt: #e4efeb;
+      --card: #ffffff;
+      --card-2: #f6faf8;
+      --text: #0f242b;
+      --muted: #4b656e;
+      --border: #cfe0da;
+      --accent: #0f766e;
+      --accent-2: #14b8a6;
+      --olive: #5a6f31;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #ef4444;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #22c55e;
+      --shadow: 0 10px 28px rgba(12, 38, 42, 0.08);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body.dark {
+      --bg: #071217;
+      --bg-alt: #0c1c23;
+      --card: #0f2129;
+      --card-2: #142a34;
+      --text: #e8f3f6;
+      --muted: #93b0ba;
+      --border: #213c48;
+      --accent: #14b8a6;
+      --accent-2: #2dd4bf;
+      --olive: #7a9445;
+      --warn: #f59e0b;
+      --warn-bg: rgba(217, 119, 6, 0.16);
+      --warn-border: #f59e0b;
+      --danger: #f87171;
+      --danger-bg: rgba(220, 38, 38, 0.18);
+      --danger-border: #ef4444;
+      --ok: #4ade80;
+      --ok-bg: rgba(21, 128, 61, 0.16);
+      --ok-border: #22c55e;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* ==========================================================================
+       2. GLOBAL SCROLL-REACTIVE WIND & LEAVES OVERLAY + PROGRESS BAR
+       ========================================================================== */
+    #windLeafCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 40;
+    }
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), #f59e0b);
+      z-index: 120;
+      transition: width 0.08s linear;
+    }
+
+    /* ==========================================================================
+       3. HEADER & NAVIGATION
+       ========================================================================== */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--card);
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    body.dark header {
+      background: rgba(15, 33, 41, 0.90);
+    }
+    .nav-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-spin {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--olive));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.32);
+      flex-shrink: 0;
+    }
+    .brand-spin svg {
+      width: 24px;
+      height: 24px;
+      animation: slowSpin 9s linear infinite;
+    }
+    @keyframes slowSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+    .nav-links a:hover { color: var(--accent); background: var(--bg-alt); }
+    .nav-actions { display: flex; align-items: center; gap: 6px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      min-height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #0d9488);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.28);
+    }
+    .btn-primary:hover { filter: brightness(1.06); color: #fff; }
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+    }
+    .btn-sm { padding: 6px 10px; min-height: 34px; font-size: 0.77rem; }
+    .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .mobile-menu-btn { display: none; min-width: 44px; min-height: 44px; }
+    .mobile-nav {
+      display: none;
+      padding: 10px 16px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mobile-nav.open { display: flex; }
+    .mobile-nav a {
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+      padding: 11px 12px;
+      border-radius: 8px;
+      background: var(--bg-alt);
+      font-size: 0.92rem;
+    }
+
+    /* ==========================================================================
+       4. LAYOUT & CARDS
+       ========================================================================== */
+    main { max-width: 1280px; margin: 0 auto; padding: 18px 16px 70px; position: relative; z-index: 10; }
+    section { margin-bottom: 30px; scroll-margin-top: 78px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-soft {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .sec-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background: rgba(15, 118, 110, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    body.dark .sec-tag { background: rgba(20, 184, 166, 0.18); }
+    .sec-title { font-size: clamp(1.22rem, 2.5vw, 1.62rem); font-weight: 800; letter-spacing: -0.02em; }
+    .sec-sub { color: var(--muted); font-size: 0.9rem; max-width: 790px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-lab { display: grid; grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+
+    /* ==========================================================================
+       5. HERO BANNER
+       ========================================================================== */
+    .hero {
+      background: linear-gradient(135deg, #0b2d32 0%, #114746 54%, #29492a 100%);
+      color: #f0fdf9;
+      border-radius: 20px;
+      padding: 26px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 16px 36px rgba(10, 42, 46, 0.24);
+    }
+    .hero h1 { font-size: clamp(1.4rem, 3.2vw, 2.12rem); font-weight: 800; line-height: 1.24; margin-bottom: 10px; max-width: 860px; }
+    .hero p { color: rgba(236, 253, 245, 0.92); max-width: 800px; font-size: 0.94rem; margin-bottom: 14px; }
+    .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-badge {
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       6. FORMS, SLIDERS & KPI CARDS
+       ========================================================================== */
+    label.field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+      gap: 8px;
+    }
+    select, input[type="text"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 22px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+    .kpi { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .kpi.kpi-power-hero {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.12), var(--card));
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.2rem; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .kpi-power-hero .kpi-val { font-size: 1.9rem; color: var(--accent); line-height: 1.1; }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); }
+
+    /* ==========================================================================
+       7. 3D CANVAS 2D STAGE, HUD & 4-ZONE SAFETY BAR
+       ========================================================================== */
+    .stage-box {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #0b2234 0%, #10354a 62%, #17342e 100%);
+      height: 560px;
+      user-select: none;
+    }
+    #canvas3d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #canvas3d:active { cursor: grabbing; }
+    #canvas3d.touch-locked { touch-action: pan-y; }
+    #canvas3d.touch-free { touch-action: none; }
+
+    .hud-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100% - 24px);
+    }
+    .hud-power-card {
+      background: rgba(7, 22, 31, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(45, 212, 191, 0.55);
+      border-radius: 12px;
+      padding: 8px 12px;
+      color: #f0fdfa;
+      width: 238px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+    }
+    .hud-power-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .hud-power-num { font-size: 1.48rem; font-weight: 900; color: #2dd4bf; letter-spacing: -0.02em; }
+    .hud-power-meta { font-size: 0.74rem; color: #cbd5e1; font-weight: 600; }
+    .hud-bar-bg { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; margin: 5px 0 4px; }
+    .hud-bar-fill { height: 100%; width: 17%; border-radius: 999px; background: linear-gradient(90deg, #14b8a6, #38bdf8, #f59e0b); transition: width 0.1s linear; }
+
+    .hud-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      pointer-events: auto;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+    }
+    .hud-banner.show { display: flex; flex-wrap: wrap; }
+    .hud-banner.brake { background: rgba(217, 119, 6, 0.96); color: #fff; border: 2px solid #fde68a; }
+    .hud-banner.storm { background: rgba(220, 38, 38, 0.97); color: #fff; border: 2px solid #fecaca; animation: pulseRed 1.1s infinite; }
+    .hud-banner.safe-folded { background: rgba(21, 128, 61, 0.95); color: #fff; border: 2px solid #bbf7d0; }
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    .hud-top-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 5;
+      display: flex;
+      gap: 4px;
+      background: rgba(7, 22, 31, 0.78);
+      backdrop-filter: blur(8px);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .hud-top-right .btn-sm { padding: 5px 8px; min-height: 30px; font-size: 0.73rem; border: none; background: transparent; color: #e2e8f0; }
+    .hud-top-right .btn-sm.active { background: var(--accent); color: #fff; }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hud-bottom > * { pointer-events: auto; }
+    .hud-bottom .btn-sm { background: rgba(7, 22, 31, 0.80); color: #f1f5f9; border-color: rgba(255,255,255,0.22); backdrop-filter: blur(6px); }
+    .hud-bottom .btn-sm.active { background: var(--accent); color: #fff; border-color: var(--accent-2); }
+
+    /* 4-Zone Safety Bar */
+    .zone-bar-wrap { margin: 12px 0 10px; padding: 12px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--border); }
+    .zone-track { position: relative; height: 22px; border-radius: 999px; display: flex; overflow: hidden; border: 1px solid rgba(0, 0, 0, 0.16); margin-bottom: 6px; }
+    .z-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 0.69rem; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.45); white-space: nowrap; overflow: hidden; }
+    .z1 { width: 7.14%; background: #64748b; }
+    .z2 { width: 32.86%; background: #0d9488; }
+    .z3 { width: 31.43%; background: #d97706; }
+    .z4 { width: 28.57%; background: #dc2626; }
+    .zone-pointer-rail { position: relative; height: 14px; margin-top: -26px; margin-bottom: 14px; pointer-events: none; }
+    .zone-needle { position: absolute; top: -4px; transform: translateX(-50%); width: 6px; height: 30px; border-radius: 4px; background: #fff; border: 2px solid #0f172a; box-shadow: 0 2px 8px rgba(0,0,0,0.45); transition: left 0.08s linear; }
+    .zone-ticks { position: relative; height: 18px; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+    .zone-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+    .status-alert-card { margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--border); font-size: 0.85rem; }
+    .status-alert-card.z-idle { background: var(--card-2); border-color: #94a3b8; }
+    .status-alert-card.z-gen { background: var(--ok-bg); border-color: var(--ok-border); }
+    .status-alert-card.z-brake { background: var(--warn-bg); border-color: var(--warn-border); }
+    .status-alert-card.z-storm { background: var(--danger-bg); border-color: var(--danger-border); }
+
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .swatch-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .swatch-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.30); }
+    .swatch-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.22); flex-shrink: 0; }
+
+    /* ==========================================================================
+       8. TRAFFIC LIGHT, TABLES, CANVAS 2D BOXES, TABS, DRAWER & MODALS
+       ========================================================================== */
+    .traffic-box { padding: 16px; border-radius: 14px; border: 2px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .traffic-box.green { background: var(--ok-bg); border-color: var(--ok-border); }
+    .traffic-box.yellow { background: var(--warn-bg); border-color: var(--warn-border); }
+    .traffic-box.red { background: var(--danger-bg); border-color: var(--danger-border); }
+
+    .tab-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .canvas-2d-wrap { width: 100%; height: 330px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #071929; position: relative; }
+    .canvas-2d-wrap canvas { display: block; width: 100%; height: 100%; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--bg-alt); font-weight: 800; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+
+    .load-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .load-item { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .load-item.on { border-color: var(--ok-border); background: var(--ok-bg); }
+    .load-item.no-ac { grid-column: 1 / -1; border: 1.5px solid var(--danger-border); background: var(--danger-bg); color: var(--danger); font-weight: 700; }
+
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.52); z-index: 150; display: none; justify-content: flex-end; }
+    .drawer-backdrop.open { display: flex; }
+    .drawer { width: min(460px, 100vw); height: 100%; background: var(--card); padding: 20px; overflow-y: auto; box-shadow: -8px 0 30px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 14px; }
+
+    .slide-modal { position: fixed; inset: 0; background: rgba(5, 16, 22, 0.94); z-index: 200; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; color: #f0fdf9; }
+    .slide-modal.open { display: flex; }
+    .slide-card { width: min(860px, 100%); background: #102630; border: 1px solid #264d5c; border-radius: 20px; padding: 28px; min-height: 360px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
+
+    #toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(90px);
+      background: #0f172a; color: #f8fafc; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.88rem; font-weight: 700; z-index: 250; box-shadow: 0 10px 24px rgba(0,0,0,0.32);
+      transition: transform 0.25s ease; pointer-events: none; text-align: center; max-width: 92vw;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 960px) {
+      .grid-lab, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .mobile-menu-btn { display: inline-flex; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .stage-box { height: 470px; }
+      .load-list { grid-template-columns: 1fr; }
+      .btn { min-height: 44px; }
+      .btn-sm { min-height: 38px; }
+    }
+    @media (max-width: 680px) {
+      .hud-power-card { width: 192px; padding: 7px 10px; }
+      .hud-power-num { font-size: 1.24rem; }
+      .hud-top-right { top: auto; bottom: 58px; right: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scrollProgress"></div>
+  <canvas id="windLeafCanvas" aria-hidden="true"></canvas>
+
+  <!-- Header -->
+  <header>
+    <div class="nav-wrap">
+      <a href="#top" class="brand">
+        <span class="brand-spin" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <circle cx="16" cy="16" r="13" opacity="0.35"/>
+            <path d="M16 16 C16 10, 21 6, 26 9"/>
+            <path d="M16 16 C21 19, 22 25, 17 28"/>
+            <path d="M16 16 C11 19, 6 16, 6 10"/>
+          </svg>
+        </span>
+        <span>Liam F1 Vietnam</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#sec1">1. Khu đất</a>
+        <a href="#sec2">2. Mô phỏng 3D</a>
+        <a href="#sec3">3. Minh bạch</a>
+        <a href="#sec4">4. Nguyên lý 2D</a>
+        <a href="#sec5">5. Hybrid &amp; ROI</a>
+        <a href="#sec6">6. Nghe &amp; Báo cáo</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-sm active" id="btnToggleWindFx" title="Bật/Tắt hiệu ứng gió &amp; lá">🍃 Gió &amp; Lá</button>
+        <button class="btn btn-sm" id="btnToggleDark" title="Chuyển Sáng / Tối">🌙 Tối</button>
+        <button class="btn btn-sm btn-primary" id="btnOpenReport">📊 Báo cáo</button>
+        <button class="btn btn-sm mobile-menu-btn" id="btnMobileMenu" aria-label="Mở menu">☰</button>
+      </div>
+    </div>
+    <div class="mobile-nav" id="mobileNav">
+      <a href="#sec1">1. Kiểm tra khu đất (Site Check)</a>
+      <a href="#sec2">2. Phòng thí nghiệm 3D &amp; 4 vùng an toàn</a>
+      <a href="#sec3">3. Minh bạch 2024+ &amp; Kết cấu mái</a>
+      <a href="#sec4">4. Passive Yaw &amp; Kính lúp 2D khe cánh</a>
+      <a href="#sec5">5. Hybrid 24h, Phối cảnh &amp; ROI</a>
+      <a href="#sec6">6. Phòng nghe &lt;45 dB &amp; Từ điển</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <div class="hero">
+      <div class="sec-tag" style="background:rgba(45,212,191,0.2);color:#99f6e4;">Eco-Tech • The Archimedes Liam F1 • v8 Right-Handed Y-Up Software 3D</div>
+      <h1>Nền tảng Mô phỏng 3D Đứng Thẳng Chuẩn Trục, Đánh giá &amp; Tư vấn Thực tế Liam F1 cho Eco-Homestay / Farmstay</h1>
+      <p><strong>Cam kết trung thực:</strong> Liam F1 <u>không chạy được điều hòa</u> (1.000–1.500 W), <u>không thay thế 100% điện lưới</u> (hoàn vốn thuần điện 15–20 năm). Vai trò tối ưu nhất là <strong>nguồn phụ trợ ban đêm (18h–06h)</strong> trong hệ Hybrid Solar + Wind và <strong>biểu tượng Check-in Xanh</strong> (cảnh giác hàng in 3D nhái ~50 USD chỉ phát 2–5 W).</p>
+      <div class="hero-badges">
+        <span class="hero-badge">🧭 Hệ trục Right-Handed Y-Up Chuẩn 100%</span>
+        <span class="hero-badge">⚡ Công suất 2024+ tức thì</span>
+        <span class="hero-badge">💨 3 chế độ gió thoáng mắt</span>
+        <span class="hero-badge">🔇 Êm &lt; 45 dB(A)</span>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         PHẦN 1: KIỂM TRA KHU ĐẤT (SITE CHECK 3 BƯỚC ĐÈN GIAO THÔNG)
+         ======================================================================== -->
+    <section id="sec1" class="card">
+      <div class="sec-head">
+        <div>
+          <span class="sec-tag">Phần 1 • Site Check 3 bước</span>
+          <h2 class="sec-title">Kiểm tra mức độ phù hợp khu đất Homestay / Farmstay</h2>
+          <p class="sec-sub">Đánh giá tốc độ gió thực tế (v_eff), sản lượng điện năm (đồng bộ ROI) và khoảng cách phòng ngủ trước khi quyết định đầu tư.</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label class="field-label" for="siteRegion">1. Vùng gió Việt Nam</label>
+          <select id="siteRegion">
+            <option value="6.8">Mũi Né / Ninh Thuận (6,8 m/s)</option>
+            <option value="7.4">Lý Sơn / Côn Đảo (7,4 m/s)</option>
+            <option value="6.2">Nha Trang / Cam Ranh (6,2 m/s)</option>
+            <option value="5.8">Đà Nẵng / Hội An (5,8 m/s)</option>
+            <option value="5.6">Phú Quốc (5,6 m/s)</option>
+            <option value="5.4">Đà Lạt / Cao nguyên (5,4 m/s)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="siteObstacle">2. Độ thông thoáng / Che chắn</label>
+          <select id="siteObstacle">
+            <option value="1.00">Đồi thoáng / Sát biển không vật cản (×1,00)</option>
+            <option value="0.80">Có cây thấp / nhà lân cận rải rác (×0,80)</option>
+            <option value="0.58">Khuất gió / nhiều nhà cao bao quanh (×0,58)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="siteDist">3. Khoảng cách tới phòng ngủ gần nhất</label>
+          <select id="siteDist">
+            <option value="15">≥ 15 m (Rất lý tưởng, yên tĩnh)</option>
+            <option value="12">10 – 14 m (Chấp nhận được, cần trụ độc lập)</option>
+            <option value="6">&lt; 10 m (Quá gần, dễ nghe tiếng ù kết cấu)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px;align-items:center;">
+        <div id="siteTrafficBox" class="traffic-box green">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <strong id="siteTrafficTitle" style="font-size:1.03rem;">🟢 ĐÈN XANH — Rất phù hợp lắp Liam F1</strong>
+            <span id="siteVeffBadge" class="sec-tag" style="margin:0;">v_eff = 6,80 m/s</span>
+          </div>
+          <p id="siteTrafficDesc" style="font-size:0.88rem;color:var(--text);"></p>
+          <div style="margin-top:4px;">
+            <button class="btn btn-primary" id="btnApplySiteWind">🚀 Áp dụng gió thực tế lên mô phỏng 3D</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Gió thực tế (v_eff)</div>
+            <div class="kpi-val" id="siteKpiVeff">6.80 m/s</div>
+            <div class="kpi-sub">Đã trừ hệ số che chắn</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Sản lượng ước tính</div>
+            <div class="kpi-val" id="siteKpiEyear">351 kWh/năm</div>
+            <div class="kpi-sub">Đồng bộ bảng ROI</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Công suất trung bình</div>
+            <div class="kpi-val" id="siteKpiP">95 W</div>
+            <div class="kpi-sub">Theo mẫu đang chọn</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         PHẦN 2: PHÒNG THÍ NGHIỆM 3D RIGHT-HANDED Y-UP & 4 VÙNG AN TOÀN
+         ======================================================================== -->
+    <section id="sec2" class="card">
+      <div class="sec-head">
+        <div>
+          <span class="sec-tag">Phần 2 • Pure Canvas 2D Software 3D (Right-Handed Y-Up)</span>
+          <h2 class="sec-title">Phòng thí nghiệm Cơ khí 3D Liam F1 &amp; Công suất phát tức thì</h2>
+          <p class="sec-sub">Khắc phục triệt để hệ trục: <strong>mặt đất y = 0, +Y hướng lên trời</strong>. Người 1,7 m đứng thẳng bên phải, trụ 5,5 m có khớp gập vàng cam hạ về bên trái, càng đỡ chữ C xanh rêu ôm phía <u>dưới</u> cánh xoắn ốc hướng mũi nón sang trái đón gió.</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm active" id="btnModeOwner">🏡 Chủ Homestay</button>
+          <button class="btn btn-sm" id="btnModeCFD">🔬 Kỹ thuật / CFD</button>
+        </div>
+      </div>
+
+      <div class="grid-lab">
+        <!-- LEFT: 3D VIEWPORT -->
+        <div>
+          <div class="stage-box" id="stage3dBox">
+            <canvas id="canvas3d" class="touch-free"></canvas>
+
+            <!-- HUD Top Left -->
+            <div class="hud-top-left">
+              <div class="hud-power-card">
+                <div class="hud-power-row">
+                  <span style="font-size:0.71rem;font-weight:800;color:#99f6e4;text-transform:uppercase;">⚡ Công suất phát</span>
+                  <span id="hudZonePill" style="font-size:0.69rem;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(20,184,166,0.28);color:#99f6e4;">Đang phát điện</span>
+                </div>
+                <div class="hud-power-row" style="margin-top:2px;">
+                  <span class="hud-power-num" id="hudPowerVal">95 W</span>
+                  <span class="hud-power-meta" id="hudPowerPct">17% / 550 W</span>
+                </div>
+                <div class="hud-bar-bg"><div class="hud-bar-fill" id="hudPowerBar"></div></div>
+                <div class="hud-power-meta" id="hudWindRpm">💨 6.8 m/s • 🔄 160 v/ph • 🔇 36 dB</div>
+              </div>
+
+              <div class="hud-banner" id="hudAlertBanner">
+                <span id="hudAlertText"></span>
+                <button class="btn btn-sm" id="btnHudFoldNow" style="display:none;background:#fff;color:#b91c1c;border:none;">Hạ trụ khớp gập ngay (15 phút)</button>
+              </div>
+            </div>
+
+            <!-- HUD Top Right: 3 Wind Modes -->
+            <div class="hud-top-right" role="group" aria-label="Chế độ hiển thị gió">
+              <button class="btn btn-sm wind-mode-btn" data-mode="off">Tắt gió</button>
+              <button class="btn btn-sm wind-mode-btn active" data-mode="soft">Gió mờ nhẹ</button>
+              <button class="btn btn-sm wind-mode-btn" data-mode="clear">Gió rõ</button>
+            </div>
+
+            <!-- HUD Bottom Controls -->
+            <div class="hud-bottom">
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button class="btn btn-sm active" id="btnCamOverview">Toàn cảnh</button>
+                <button class="btn btn-sm" id="btnCamBlade">Soi khe cánh</button>
+                <button class="btn btn-sm" id="btnFoldPole">Hạ trụ khớp gập (15 phút)</button>
+                <button class="btn btn-sm" id="btnPlayPause">⏸ Dừng</button>
+                <button class="btn btn-sm" id="btnSlowMo">🐢 Chậm 25%</button>
+                <button class="btn btn-sm" id="btnGust">🌬️ Gió giật</button>
+                <button class="btn btn-sm" id="btnResetCam">↺ Đặt lại</button>
+              </div>
+              <button class="btn btn-sm" id="btnTouchLock" style="display:none;">🔒 Khóa xoay 3D</button>
+            </div>
+          </div>
+
+          <!-- Camera, Transparency & Color Swatches -->
+          <div class="card-soft" style="margin-top:12px;">
+            <div class="grid-2" style="gap:12px;">
+              <div>
+                <label class="field-label"><span>Khoảng cách Camera</span><span id="valCamDist">1.00×</span></label>
+                <input type="range" id="rngCamDist" min="0.40" max="1.65" step="0.05" value="1.00" />
+              </div>
+              <div>
+                <label class="field-label"><span>Độ trong suốt cánh (0–85%)</span><span id="valTransp">0% (Đặc)</span></label>
+                <input type="range" id="rngTransp" min="0" max="85" step="5" value="0" />
+              </div>
+            </div>
+
+            <div style="margin-top:10px;">
+              <div class="field-label" style="margin-bottom:4px;"><span>Phối màu vỏ cánh (đồng bộ 3D, Passive Yaw, Kính lúp 2D &amp; Check-in Xanh)</span></div>
+              <div class="swatch-row" id="swatchRow">
+                <button class="swatch-btn active" data-color="#edf2f6"><span class="swatch-dot" style="background:#edf2f6;"></span>Trắng nguyên bản</button>
+                <button class="swatch-btn" data-color="#2d8a68"><span class="swatch-dot" style="background:#2d8a68;"></span>Xanh lá sinh thái</button>
+                <button class="swatch-btn" data-color="#d8b26e"><span class="swatch-dot" style="background:#d8b26e;"></span>Vàng cát biển</button>
+                <button class="swatch-btn" data-color="#9f6a43"><span class="swatch-dot" style="background:#9f6a43;"></span>Gỗ mộc</button>
+                <label class="swatch-btn" style="cursor:pointer;">
+                  <input type="color" id="customColorPicker" value="#0ea5e9" style="width:16px;height:16px;border:none;padding:0;background:none;cursor:pointer;" />
+                  Tự chọn
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: MODEL, WIND SLIDER, 4-ZONE BAR & KPI -->
+        <div class="card-soft">
+          <div class="tab-row">
+            <button class="btn btn-sm" id="tab750">AWM-750D (100W)</button>
+            <button class="btn btn-sm active" id="tab1500">AWM-1500D (550W)</button>
+            <button class="btn btn-sm tech-only" id="tabCFD" style="display:none;">Tự mô phỏng CFD</button>
+          </div>
+
+          <label class="field-label">
+            <span>Tốc độ gió đầu vào</span>
+            <span id="valWindText" style="color:var(--accent);font-size:1.1rem;">6.8 m/s</span>
+          </label>
+          <input type="range" id="rngWind" min="0" max="35" step="0.1" value="6.8" />
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+            <button class="btn btn-sm wind-preset" data-v="2.0">2 m/s</button>
+            <button class="btn btn-sm wind-preset" data-v="5.5">5,5 m/s</button>
+            <button class="btn btn-sm wind-preset" data-v="6.8">6,8 m/s</button>
+            <button class="btn btn-sm wind-preset" data-v="10.0">10 m/s</button>
+            <button class="btn btn-sm wind-preset" data-v="16.0" style="border-color:var(--warn-border);">16 m/s (Phanh)</button>
+            <button class="btn btn-sm wind-preset" data-v="28.0" style="border-color:var(--danger-border);">28 m/s (Bão)</button>
+          </div>
+
+          <!-- 4-ZONE SAFETY BAR -->
+          <div class="zone-bar-wrap">
+            <div style="font-size:0.76rem;font-weight:800;margin-bottom:6px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span>THANH 4 VÙNG AN TOÀN (0 → 35 m/s)</span>
+              <span id="zoneLiveTag" style="color:var(--accent);">Vùng 2: Đang phát điện</span>
+            </div>
+            <div class="zone-track">
+              <div class="z-seg z1" title="0 - 2.5 m/s"></div>
+              <div class="z-seg z2">Phát điện</div>
+              <div class="z-seg z3">⚡ Phanh điện từ</div>
+              <div class="z-seg z4">🚨 Bão cấp 12</div>
+            </div>
+            <div class="zone-pointer-rail">
+              <div class="zone-needle" id="zoneNeedle" style="left:19.4%;"></div>
+            </div>
+            <div class="zone-ticks">
+              <span style="left:1%;">0</span>
+              <span style="left:7.14%;">2.5</span>
+              <span style="left:40%;">14.0</span>
+              <span style="left:71.43%;">25.0</span>
+              <span style="left:98%;">35 m/s</span>
+            </div>
+
+            <div id="statusAlertCard" class="status-alert-card z-gen">
+              <div id="statusAlertTitle" style="font-weight:800;margin-bottom:3px;">✅ ĐANG PHÁT ĐIỆN ỔN ĐỊNH (2,5 – 14,0 m/s)</div>
+              <div id="statusAlertDesc" style="font-size:0.82rem;color:var(--text);"></div>
+              <button class="btn btn-danger btn-sm" id="btnPanelFoldNow" style="display:none;margin-top:8px;width:100%;">🚨 Hạ trụ khớp gập ngay (15 phút) để giảm &gt;85% tải gió</button>
+            </div>
+          </div>
+
+          <!-- CFD Custom Sliders -->
+          <div id="cfdPanel" style="display:none;margin:10px 0;padding:10px;border-radius:10px;border:1px dashed var(--accent);background:var(--card);">
+            <div style="font-size:0.78rem;font-weight:800;color:var(--accent);margin-bottom:8px;">THÔNG SỐ HÌNH HỌC CFD TÙY CHỈNH</div>
+            <label class="field-label"><span>Đường kính cánh D</span><span id="valCfdD">1.50 m</span></label>
+            <input type="range" id="rngCfdD" min="0.6" max="2.0" step="0.05" value="1.50" />
+            <label class="field-label" style="margin-top:6px;"><span>Góc mở cánh α (tối ưu 60°)</span><span id="valCfdAlpha">60°</span></label>
+            <input type="range" id="rngCfdAlpha" min="35" max="75" step="1" value="60" />
+            <label class="field-label" style="margin-top:6px;"><span>Hệ số công suất C_p</span><span id="valCfdCp">0.28</span></label>
+            <input type="range" id="rngCfdCp" min="0.15" max="0.40" step="0.01" value="0.28" />
+            <label class="field-label" style="margin-top:6px;" for="selCfdNose">Hình dáng mũi nón</label>
+            <select id="selCfdNose">
+              <option value="std">Chuẩn (η = 1,00)</option>
+              <option value="long">Kéo dài khí động (η = 1,04)</option>
+              <option value="blunt">Mũi tù (η = 0,93)</option>
+            </select>
+          </div>
+
+          <!-- KPI Metrics -->
+          <div class="kpi-grid" style="margin-top:10px;">
+            <div class="kpi kpi-power-hero">
+              <div>
+                <div class="kpi-label">⚡ Công suất phát tức thì</div>
+                <div class="kpi-val" id="kpiPower">95 W</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="kpi-sub" id="kpiPowerSub" style="font-weight:700;">Định mức 550 W</div>
+                <div class="kpi-sub" id="kpiPowerPctText">Đạt 17% công suất đỉnh</div>
+              </div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Vòng tua cánh</div>
+              <div class="kpi-val" id="kpiRpm">160 v/ph</div>
+              <div class="kpi-sub" id="kpiNoise">Độ ồn ~36 dB(A)</div>
+            </div>
+            <div class="kpi tech-only" style="display:none;">
+              <div class="kpi-label">Diện tích quét A</div>
+              <div class="kpi-val" id="kpiArea">1.767 m²</div>
+              <div class="kpi-sub">Giới hạn Betz 59.3%</div>
+            </div>
+            <div class="kpi tech-only" style="display:none;">
+              <div class="kpi-label">Mô-men τ / Lực đẩy F_T</div>
+              <div class="kpi-val" id="kpiTorque">5.7 N·m</div>
+              <div class="kpi-sub" id="kpiThrust">F_T = 32.5 N</div>
+            </div>
+          </div>
+
+          <!-- Priority Homestay Load Allocator -->
+          <div style="margin-top:12px;">
+            <div style="font-size:0.79rem;font-weight:800;color:var(--muted);">PHÂN BỔ TẢI ƯU TIÊN TẠI HOMESTAY</div>
+            <div class="load-list" id="loadList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         PHẦN 3: MINH BẠCH SỐ LIỆU 2024+ & CẢNH BÁO KẾT CẤU MÁI
+         ======================================================================== -->
+    <section id="sec3" class="card">
+      <div class="sec-head">
+        <div>
+          <span class="sec-tag">Phần 3 • Minh bạch kỹ thuật 2024+</span>
+          <h2 class="sec-title">So sánh AWM-750D vs AWM-1500D &amp; Cảnh báo kết cấu mái</h2>
+          <p class="sec-sub">Số liệu thực tế sau điều chỉnh 2024+, phân biệt rõ với hàng mô hình in 3D nhái ~50 USD chỉ phát 2–5 W.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Thông số</th>
+              <th>AWM-750D (Cỡ nhỏ)</th>
+              <th>AWM-1500D (Tiêu chuẩn Homestay)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Đường kính phễu xoắn (D)</td><td>0,75 m</td><td>1,50 m</td></tr>
+            <tr><td>Công suất định mức (2024+)</td><td><strong>100 W</strong> (C_p ≈ 0,27)</td><td><strong>550 W</strong> (C_p ≈ 0,28)</td></tr>
+            <tr><td>Khối lượng đầu máy</td><td>60 kg</td><td>280 kg</td></tr>
+            <tr><td>Vòng tua tối đa</td><td>600 v/ph</td><td>390 v/ph</td></tr>
+            <tr><td>Chi phí trọn gói ước tính VN</td><td>~58 triệu VNĐ (~$1,700 máy)</td><td>~92 triệu VNĐ (~$3,200 máy)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card-soft">
+          <strong style="color:var(--accent);">📌 Thông số hãng The Archimedes (2024+)</strong>
+          <ul style="margin:8px 0 0 18px;font-size:0.86rem;display:flex;flex-direction:column;gap:5px;">
+            <li>Khởi động êm ở gió thấp 2,5 m/s, tự xoay đón gió thụ động (Passive Yaw).</li>
+            <li>Độ ồn đo thực tế dưới 45 dB(A) — êm hơn tiếng sóng biển (~50 dB).</li>
+            <li>Phanh điện từ xả tải bảo vệ máy phát (14–25 m/s); khóa trục khi bão ≥ 25 m/s.</li>
+          </ul>
+        </div>
+        <div class="card-soft">
+          <strong style="color:var(--warn);">⚖️ Phản biện kỹ thuật khách quan</strong>
+          <ul style="margin:8px 0 0 18px;font-size:0.86rem;display:flex;flex-direction:column;gap:5px;">
+            <li>Giới hạn Betz là 59,3%; thực tế tua-bin xoắn ốc đạt C_p ≈ 0,27–0,28.</li>
+            <li>Cảnh giác hàng nhái in 3D giá ~50 USD: chỉ phát 2–5 W, không có phanh bảo vệ.</li>
+            <li>Hoàn vốn tiền điện thuần 15–20 năm; chỉ hiệu quả khi kết hợp Hybrid &amp; Check-in Xanh.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-soft" style="border:2px solid var(--danger-border);background:var(--danger-bg);">
+        <div style="font-weight:800;color:var(--danger);margin-bottom:10px;">⚠️ CẢNH BÁO KẾT CẤU: TUYỆT ĐỐI KHÔNG GẮN LÊN MÁI LÁ / MÁI GỖ / MÁI TÔN (ĐẦU MÁY 60–280 KG)</div>
+        <div class="grid-2">
+          <div style="background:var(--card);border-radius:12px;padding:12px;border:1px solid var(--danger-border);">
+            <div style="font-weight:800;color:var(--danger);font-size:0.85rem;margin-bottom:6px;">❌ SAI: Gắn trực tiếp lên mái lá / mái tôn</div>
+            <svg viewBox="0 0 320 180" style="width:100%;height:auto;display:block;">
+              <line x1="15" y1="158" x2="305" y2="158" stroke="var(--muted)" stroke-width="2"/>
+              <rect x="75" y="106" width="170" height="52" fill="var(--bg-alt)" stroke="var(--muted)" stroke-width="2" rx="4"/>
+              <polygon points="62,108 160,64 258,108" fill="#b45309" opacity="0.35" stroke="#b45309" stroke-width="2.5"/>
+              <line x1="160" y1="64" x2="160" y2="38" stroke="var(--danger)" stroke-width="4"/>
+              <path d="M132,74 Q160,88 188,74" fill="none" stroke="var(--danger)" stroke-width="2" stroke-dasharray="4 3"/>
+              <path d="M118,86 Q160,102 202,86" fill="none" stroke="var(--danger)" stroke-width="2" stroke-dasharray="4 3"/>
+              <!-- Crisp 3-blade 120 deg spiral wind turbine emblem -->
+              <g transform="translate(160,28)">
+                <circle cx="0" cy="0" r="16" fill="var(--card)" stroke="var(--danger)" stroke-width="2.4"/>
+                <path d="M0,0 C0,-8 7,-12 13,-8" fill="none" stroke="var(--danger)" stroke-width="2.3" stroke-linecap="round"/>
+                <path d="M0,0 C7,4 8,12 1,14" fill="none" stroke="var(--danger)" stroke-width="2.3" stroke-linecap="round"/>
+                <path d="M0,0 C-7,4 -13,0 -12,-8" fill="none" stroke="var(--danger)" stroke-width="2.3" stroke-linecap="round"/>
+                <circle cx="0" cy="0" r="2.2" fill="var(--danger)"/>
+              </g>
+              <text x="160" y="137" text-anchor="middle" fill="var(--danger)" font-size="11" font-weight="700">Rung cộng hưởng xuống phòng ngủ</text>
+            </svg>
+          </div>
+
+          <div style="background:var(--card);border-radius:12px;padding:12px;border:1px solid var(--ok-border);">
+            <div style="font-weight:800;color:var(--ok);font-size:0.85rem;margin-bottom:6px;">✅ ĐÚNG: Trụ thép độc lập ≥ 5,5 m có khớp gập, cách phòng ≥ 10 m</div>
+            <svg viewBox="0 0 320 180" style="width:100%;height:auto;display:block;">
+              <line x1="15" y1="158" x2="305" y2="158" stroke="var(--muted)" stroke-width="2"/>
+              <rect x="205" y="110" width="90" height="48" fill="var(--bg-alt)" stroke="var(--muted)" stroke-width="2" rx="4"/>
+              <polygon points="198,112 250,82 302,112" fill="var(--accent)" opacity="0.25" stroke="var(--accent)" stroke-width="2"/>
+              <rect x="62" y="146" width="36" height="12" fill="var(--muted)" rx="2"/>
+              <line x1="80" y1="146" x2="80" y2="38" stroke="var(--accent)" stroke-width="5"/>
+              <circle cx="80" cy="130" r="5.5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+              <text x="92" y="134" fill="var(--warn)" font-size="10.5" font-weight="700">Khớp gập 15p</text>
+              <text x="34" y="96" fill="var(--text)" font-size="11" font-weight="700">≥ 5,5 m</text>
+              <line x1="88" y1="170" x2="200" y2="170" stroke="var(--ok)" stroke-width="1.8"/>
+              <text x="144" y="167" text-anchor="middle" fill="var(--ok)" font-size="10.5" font-weight="700">Cách phòng ≥ 10 m</text>
+              <!-- Crisp 3-blade 120 deg spiral wind turbine emblem -->
+              <g transform="translate(80,28)">
+                <circle cx="0" cy="0" r="16" fill="var(--card)" stroke="var(--ok)" stroke-width="2.4"/>
+                <path d="M0,0 C0,-8 7,-12 13,-8" fill="none" stroke="var(--ok)" stroke-width="2.3" stroke-linecap="round"/>
+                <path d="M0,0 C7,4 8,12 1,14" fill="none" stroke="var(--ok)" stroke-width="2.3" stroke-linecap="round"/>
+                <path d="M0,0 C-7,4 -13,0 -12,-8" fill="none" stroke="var(--ok)" stroke-width="2.3" stroke-linecap="round"/>
+                <circle cx="0" cy="0" r="2.2" fill="var(--ok)"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         PHẦN 4: NGUYÊN LÝ QUAY THỤ ĐỘNG (4A PASSIVE YAW & 4B KÍNH LÚP 2D)
+         ======================================================================== -->
+    <section id="sec4" class="card">
+      <div class="sec-head">
+        <div>
+          <span class="sec-tag">Phần 4 • Giải thích trực quan 2D (đồng hồ độc lập)</span>
+          <h2 class="sec-title">4A. Tự xoay đón gió (Passive Yaw) &amp; 4B. Kính lúp 2D khe cánh xoắn ốc</h2>
+          <p class="sec-sub">Luôn chuyển động mượt để giải thích khí động học kể cả khi tạm dừng mô phỏng 3D.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- 4A: PASSIVE YAW 2D TOP-DOWN -->
+        <div class="card-soft">
+          <div style="font-weight:800;margin-bottom:8px;">4A. Tự xoay đón gió Passive Yaw (Nhìn từ trên xuống)</div>
+          <div class="canvas-2d-wrap">
+            <canvas id="canvasYaw"></canvas>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+            <button class="btn btn-sm active" id="btnYawAuto">🔄 Tự xoay Passive Yaw</button>
+            <button class="btn btn-sm" id="btnYawWindDrift">🌬️ Gió tự đổi chiều</button>
+            <button class="btn btn-sm yaw-preset" data-deg="0">0°</button>
+            <button class="btn btn-sm yaw-preset" data-deg="110">+110°</button>
+            <button class="btn btn-sm yaw-preset" data-deg="-125">-125°</button>
+          </div>
+          <label class="field-label" style="margin-top:8px;"><span>Góc hướng gió đến</span><span id="valYawDeg">0°</span></label>
+          <input type="range" id="rngYawDeg" min="-180" max="180" step="1" value="0" />
+          <div style="margin-top:8px;font-size:0.83rem;color:var(--muted);">
+            <strong>Ví dụ minh họa:</strong> Giống chong chóng đuôi cá — tâm áp lực <b>CP</b> nằm sau trục xoay <b>Pivot</b> nên lực gió <b>F_gió</b> tạt ngang tạo mô-men phục hồi <b>M_yaw</b>. <strong>Điểm mấu chốt:</strong> Tự quay mũi nón về đón gió mà không tốn điện cho mô-tơ xoay.
+          </div>
+        </div>
+
+        <!-- 4B: 2D MAGNIFIER BLADE CHANNEL -->
+        <div class="card-soft">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <span style="font-weight:800;">4B. Kính lúp 2D Khe cánh xoắn ốc</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm active" id="btnMagTab1">Mặt cắt khe cánh</button>
+              <button class="btn btn-sm" id="btnMagTab2">Mặt chính diện 120°</button>
+            </div>
+          </div>
+          <div class="canvas-2d-wrap">
+            <canvas id="canvasMag"></canvas>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap;">
+            <span id="magStepBadge" class="sec-tag" style="margin:0;">Bước 1/5: Tách luồng vào khe</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm" id="btnMagPrev">◀ Trước</button>
+              <button class="btn btn-sm" id="btnMagAuto">▶ Tự phát</button>
+              <button class="btn btn-sm" id="btnMagNext">Tiếp ▶</button>
+            </div>
+          </div>
+          <div id="magStepText" style="margin-top:8px;font-size:0.84rem;line-height:1.5;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         PHẦN 5: HYBRID 24H, CHECK-IN XANH & ROI GIÁ TRỊ KÉP
+         ======================================================================== -->
+    <section id="sec5" class="card">
+      <div class="sec-head">
+        <div>
+          <span class="sec-tag">Phần 5 • Hiệu quả kinh tế &amp; Trải nghiệm</span>
+          <h2 class="sec-title">Hybrid 24h, Phối cảnh Check-in Xanh (đồng bộ 3D) &amp; ROI Giá trị kép</h2>
+          <p class="sec-sub">Chiếc Liam F1 trong phối cảnh đồng bộ trực tiếp màu cánh, tốc độ quay, gió giật và trạng thái hạ trụ từ Phần 2.</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card-soft">
+          <div style="font-weight:800;margin-bottom:8px;">Biểu đồ Hybrid 24h (Solar ngày + Liam F1 đêm)</div>
+          <div class="canvas-2d-wrap" style="height:260px;background:var(--card);">
+            <canvas id="canvasHybrid"></canvas>
+          </div>
+          <div style="font-size:0.81rem;color:var(--muted);margin-top:8px;">
+            Ban ngày (06h–18h) điện mặt trời gánh tải chính; ban đêm (18h–06h) gió giúp Liam F1 tiếp tục nạp ắc-quy cho đèn sân vườn &amp; Wi-Fi.
+          </div>
+        </div>
+
+        <div class="card-soft">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <span style="font-weight:800;">Phối cảnh Check-in Xanh</span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm active scene-btn" data-scene="beach">Ven biển</button>
+              <button class="btn btn-sm scene-btn" data-scene="hill">Farmstay đồi</button>
+              <button class="btn btn-sm scene-btn" data-scene="resort">Boutique Resort</button>
+            </div>
+          </div>
+          <div class="canvas-2d-wrap" style="height:260px;">
+            <canvas id="canvasScene"></canvas>
+          </div>
+          <label class="field-label" style="margin-top:8px;"><span>Ánh sáng thời điểm trong ngày (Đêm 0% → Trưa 100%)</span><span id="valSceneLight">75%</span></label>
+          <input type="range" id="rngSceneLight" min="0" max="100" step="1" value="75" />
+        </div>
+      </div>
+
+      <div class="card-soft">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <strong style="font-size:1rem;">💰 Bài toán ROI Giá trị kép (Tiền điện + Giá trị Check-in Xanh)</strong>
+          <span id="roiRedWarn" style="display:none;color:var(--danger);font-weight:800;font-size:0.84rem;">🚨 Cảnh báo: Khu đất đang ở Đèn Đỏ — KHÔNG khuyến nghị đầu tư!</span>
+        </div>
+        <div class="grid-2" style="align-items:center;">
+          <div>
+            <label class="field-label"><span>Số đêm đặt phòng tăng thêm nhờ Check-in Xanh</span><span id="valRoiNights">2 đêm/tháng</span></label>
+            <input type="range" id="rngRoiNights" min="0" max="8" step="1" value="2" />
+            <div style="font-size:0.81rem;color:var(--muted);margin-top:4px;">Giả định giá phòng 1,2 triệu/đêm, biên lợi nhuận ròng 65%, giá điện kinh doanh 3.000 đ/kWh.</div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-label">Chi phí trọn gói</div>
+              <div class="kpi-val" id="roiCapex">92 tr</div>
+              <div class="kpi-sub" id="roiModelTag">AWM-1500D</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Tiết kiệm điện / năm</div>
+              <div class="kpi-val" id="roiElecVal">1.05 tr</div>
+              <div class="kpi-sub" id="roiKwhSub">351 kWh/năm</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Lãi Check-in / năm</div>
+              <div class="kpi-val" id="roiCheckinVal">18.7 tr</div>
+              <div class="kpi-sub">Biên 65%</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Hoàn vốn ước tính</div>
+              <div class="kpi-val" id="roiPayback" style="color:var(--accent);">4.7 năm</div>
+              <div class="kpi-sub">Tính gộp 2 nguồn</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         PHẦN 6: PHÒNG NGHE THỬ <45 dB(A), TỪ ĐIỂN & NHẬN XÉT
+         ======================================================================== -->
+    <section id="sec6" class="card">
+      <div class="sec-head">
+        <div>
+          <span class="sec-tag">Phần 6 • Âm thanh, Từ điển &amp; Phản hồi</span>
+          <h2 class="sec-title">Phòng nghe thử &lt; 45 dB(A) (Web Audio API) &amp; Từ điển 10 khái niệm</h2>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card-soft">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong>🎧 Phòng nghe thử so sánh độ ồn</strong>
+            <span id="audioDbBadge" class="sec-tag" style="margin:0;">0.0 dB(A)</span>
+          </div>
+          <div class="canvas-2d-wrap" style="height:130px;margin-bottom:10px;">
+            <canvas id="canvasAudio"></canvas>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            <button class="btn btn-sm" id="btnAudioBell">🔔 Kiểm tra loa</button>
+            <button class="btn btn-sm audio-src" data-src="liam">🌀 Liam F1 (&lt;45 dB)</button>
+            <button class="btn btn-sm audio-src" data-src="wave">🌊 Sóng biển (~50 dB)</button>
+            <button class="btn btn-sm audio-src" data-src="ac">❄️ Điều hòa ngủ (~40 dB)</button>
+            <button class="btn btn-sm audio-src" data-src="big">💨 3 cánh lớn (~63 dB)</button>
+            <button class="btn btn-sm btn-danger" id="btnAudioStop">⏹ Dừng</button>
+          </div>
+          <label class="field-label"><span>Âm lượng nghe thử</span><span id="valAudioVol">60%</span></label>
+          <input type="range" id="rngAudioVol" min="0" max="100" step="1" value="60" />
+        </div>
+
+        <div class="card-soft">
+          <strong>📝 Đề xuất nhanh &amp; Gửi nhận xét khảo sát</strong>
+          <p style="font-size:0.83rem;color:var(--muted);margin:4px 0 10px;">Sao chép tóm tắt cấu hình hiện tại để gửi đối tác, hoặc lưu nhận xét vào Góc Báo cáo.</p>
+          <button class="btn btn-primary btn-sm" id="btnCopyProposal" style="margin-bottom:12px;">📋 Sao chép bản tóm tắt cấu hình</button>
+
+          <form id="feedbackForm" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="grid-2" style="gap:8px;">
+              <input type="text" id="fbName" placeholder="Tên / Homestay của bạn" required />
+              <select id="fbScore">
+                <option value="5">★★★★★ (5/5 Rất rõ ràng)</option>
+                <option value="4">★★★★☆ (4/5 Tốt)</option>
+                <option value="3">★★★☆☆ (3/5 Bình thường)</option>
+              </select>
+            </div>
+            <textarea id="fbNote" rows="2" placeholder="Ghi chú thực tế hoặc câu hỏi của bạn..." required></textarea>
+            <button type="submit" class="btn btn-sm">💾 Lưu nhận xét vào Góc Báo cáo</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card-soft">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <strong>📖 Từ điển 10 khái niệm cốt lõi</strong>
+          <input type="text" id="glossarySearch" placeholder="Tìm nhanh khái niệm (VD: Betz, Passive Yaw, Phanh)..." style="max-width:320px;" />
+        </div>
+        <div class="grid-2" id="glossaryList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Report Drawer -->
+  <div class="drawer-backdrop" id="reportDrawerBackdrop">
+    <div class="drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:1.15rem;">📊 Góc Báo cáo &amp; Trình chiếu</h3>
+        <button class="btn btn-sm" id="btnCloseReport">✕ Đóng</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" id="btnOpenSlides">📽️ Trình chiếu Slide (8 trang)</button>
+        <button class="btn btn-sm" id="btnExportCsv">⬇️ Xuất CSV (UTF-8)</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Tổng phiếu</div><div class="kpi-val" id="repCount">0</div></div>
+        <div class="kpi"><div class="kpi-label">Điểm TB</div><div class="kpi-val" id="repAvg">0.0</div></div>
+      </div>
+      <div id="repList" style="display:flex;flex-direction:column;gap:8px;font-size:0.84rem;"></div>
+    </div>
+  </div>
+
+  <!-- 8-Slide Presentation Modal -->
+  <div class="slide-modal" id="slideModal">
+    <div class="slide-card">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span id="slideCounter" class="sec-tag" style="margin:0;background:rgba(45,212,191,0.2);color:#99f6e4;">Slide 1 / 8</span>
+          <button class="btn btn-sm" id="btnCloseSlides" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.25);">✕ Esc</button>
+        </div>
+        <h2 id="slideTitle" style="font-size:1.58rem;margin-bottom:12px;"></h2>
+        <div id="slideBody" style="font-size:1rem;line-height:1.65;color:#cbd5e1;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <button class="btn" id="btnSlidePrev">◀ Trang trước</button>
+        <span style="font-size:0.8rem;color:#94a3b8;">Dùng phím ← / → hoặc Esc</span>
+        <button class="btn btn-primary" id="btnSlideNext">Trang sau ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       1. SAFE HELPERS & SHARED CANVAS UTILITIES
+       ========================================================================== */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function prepareCanvas2D(canvas) {
+      if (!canvas) return null;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(10, Math.round(rect.width));
+      const h = Math.max(10, Math.round(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h, dpr };
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function hexToRgb255(hex) {
+      const h = (hex || '#edf2f6').replace('#', '');
+      const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function shadeColor(hex, factor) {
+      const [r0, g0, b0] = hexToRgb255(hex);
+      return `rgb(${Math.min(255, Math.max(0, Math.round(r0 * factor)))},${Math.min(255, Math.max(0, Math.round(g0 * factor)))},${Math.min(255, Math.max(0, Math.round(b0 * factor)))})`;
+    }
+
+    /* ==========================================================================
+       2. UNIFIED PHYSICS CORE (2024+ SPECS) & APPLICATION STATE
+       ========================================================================== */
+    const MODELS = {
+      '750':  { id: '750',  name: 'AWM-750D',  D: 0.75, Prated: 100, mass: 60,  Cp: 0.27, rpmMax: 600, capex: 58 },
+      '1500': { id: '1500', name: 'AWM-1500D', D: 1.50, Prated: 550, mass: 280, Cp: 0.28, rpmMax: 390, capex: 92 }
+    };
+
+    const state = {
+      modelKey: '1500',
+      D: 1.50,
+      Cp: 0.28,
+      alpha: 60,
+      nose: 'std',
+      Prated: 550,
+      rpmMax: 390,
+      capex: 92,
+      windBase: 6.8,
+      windLive: 6.8,
+      gustOn: false,
+      playing: true,
+      slowMo: false,
+      windMode: 'soft', // 'off' | 'soft' (~24) | 'clear' (~44)
+      folded: false,
+      mastTilt: 0,      // 0 = upright, 1 = tilted LEFT by +76 deg around (0, 0.50, 0)
+      bladeColor: '#edf2f6',
+      bladeOpacity: 1.0, // Default 100% opaque solid composite
+      camYaw: 0.42,      // 3/4 front-left view
+      camPitch: 0.14,    // Slightly elevated looking gently down
+      camDistMul: 1.0,
+      touchLocked: window.innerWidth < 768,
+      rotorAngle: 0,
+      demoTime: 0,
+      siteVeff: 6.8,
+      siteStatus: 'green',
+      yawWindDeg: 0,
+      yawTurbinDeg: 0,
+      yawAuto: true,
+      yawWindDrift: false,
+      magTab: 1,
+      magStep: 0,
+      magAuto: false,
+      sceneType: 'beach',
+      sceneLight: 75,
+      roiNights: 2,
+      windFxOn: true,
+      scrollVel: 0,
+      dark: false
+    };
+
+    function computePhysics(v, cfg = state) {
+      const rho = 1.225;
+      const D = cfg.D;
+      const A = Math.PI * Math.pow(D / 2, 2);
+      const etaNose = cfg.nose === 'long' ? 1.04 : (cfg.nose === 'blunt' ? 0.93 : 1.00);
+      const etaAngle = Math.max(0.65, 1 - 0.004 * Math.abs((cfg.alpha || 60) - 60));
+
+      let zone = 'idle', P = 0, rpm = 0, torque = 0;
+      let FT = 0.5 * rho * A * v * v * 0.65;
+      let dB = 28;
+
+      if (cfg.folded) {
+        zone = v >= 25.0 ? 'storm' : (v >= 14.0 ? 'brake' : (v >= 2.5 ? 'gen' : 'idle'));
+        return { A, P: 0, rpm: 0, torque: 0, FT: FT * 0.14, dB: 28, zone };
+      }
+
+      if (v < 2.5) {
+        zone = 'idle';
+      } else if (v < 14.0) {
+        zone = 'gen';
+        const etaRamp = Math.min(1, Math.pow((v - 2.5) / 3.5, 0.6));
+        const rawP = 0.5 * rho * A * Math.pow(v, 3) * cfg.Cp * etaRamp * etaAngle * etaNose;
+        P = Math.min(cfg.Prated, rawP);
+        const omega = (1.85 * v) / (D / 2);
+        rpm = Math.min(cfg.rpmMax, (60 * omega) / (2 * Math.PI));
+        const omegaActual = (2 * Math.PI * rpm) / 60;
+        torque = omegaActual > 0.1 ? (P / omegaActual) : 0;
+        dB = 32 + ((v - 2.5) / 11.5) * 12;
+      } else if (v < 25.0) {
+        zone = 'brake';
+        rpm = 8 + (v - 14.0) * 1.8;
+        dB = 36 + ((v - 14.0) / 11.0) * 6;
+      } else {
+        zone = 'storm';
+        dB = 48;
+      }
+      return { A, P, rpm, torque, FT, dB, zone };
+    }
+
+    function computeAnnualEnergy(vEff, cfg = state) {
+      const ph = computePhysics(vEff, { ...cfg, folded: false });
+      return (ph.P * 8760 * 0.42) / 1000;
+    }
+
+    /* ==========================================================================
+       3. STRICT RIGHT-HANDED Y-UP SOFTWARE 3D ENGINE (CANVAS 2D)
+       --------------------------------------------------------------------------
+       World Space Verification:
+         - Ground eco circle at y = 0.0
+         - +Y strictly UP toward the sky
+         - +X strictly RIGHT (human at x = +2.4, y = 0..1.70)
+         - Incoming wind blows LEFT -> RIGHT (-X toward +X)
+         - Turbine nose points LEFT (-X), rear tail pod at RIGHT (+X)
+         - Olive C-yoke connects bearing (0, 5.45, 0) curving BELOW rotor blades!
+       ========================================================================== */
+    function vSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+    function vDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function vCross(a, b) {
+      return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+      ];
+    }
+    function vNorm(a) {
+      const l = Math.hypot(a[0], a[1], a[2]) || 1;
+      return [a[0] / l, a[1] / l, a[2] / l];
+    }
+
+    // Blinn-Phong 4-light shading (Ambient + Hemisphere + Key upper-front-left + Rim back-right)
+    const KEY_DIR = vNorm([-0.55, 0.78, 0.50]);
+    const RIM_DIR = vNorm([0.65, 0.35, -0.60]);
+
+    function shadeBP(baseRGB, n, viewDirToCam, specPow = 36, specStr = 0.44) {
+      // CRITICAL: Flip face normal toward camera so double-sided shells NEVER turn black/inside-out
+      let nx = n[0], ny = n[1], nz = n[2];
+      if (nx * viewDirToCam[0] + ny * viewDirToCam[1] + nz * viewDirToCam[2] < 0) {
+        nx = -nx; ny = -ny; nz = -nz;
+      }
+
+      // 1 & 2. Ambient + Hemisphere (Sky -> Ground)
+      const hemi = ny * 0.5 + 0.5;
+      const ambR = 0.20 + hemi * 0.26;
+      const ambG = 0.24 + hemi * 0.26;
+      const ambB = 0.25 + hemi * 0.30;
+
+      // 3. Key Directional (upper-front-left) + Blinn Specular
+      const diff1 = Math.max(0, nx * KEY_DIR[0] + ny * KEY_DIR[1] + nz * KEY_DIR[2]);
+      const h1 = vNorm([KEY_DIR[0] + viewDirToCam[0], KEY_DIR[1] + viewDirToCam[1], KEY_DIR[2] + viewDirToCam[2]]);
+      const spec1 = Math.pow(Math.max(0, nx * h1[0] + ny * h1[1] + nz * h1[2]), specPow) * specStr;
+
+      // 4. Rim Directional (back-right) + Soft Specular
+      const diff2 = Math.max(0, nx * RIM_DIR[0] + ny * RIM_DIR[1] + nz * RIM_DIR[2]) * 0.40;
+      const h2 = vNorm([RIM_DIR[0] + viewDirToCam[0], RIM_DIR[1] + viewDirToCam[1], RIM_DIR[2] + viewDirToCam[2]]);
+      const spec2 = Math.pow(Math.max(0, nx * h2[0] + ny * h2[1] + nz * h2[2]), specPow * 0.6) * (specStr * 0.32);
+
+      const sAdd = (spec1 + spec2) * 255;
+      const r = Math.min(255, Math.max(0, Math.round(baseRGB[0] * (ambR + diff1 * 0.68 + diff2) + sAdd)));
+      const g = Math.min(255, Math.max(0, Math.round(baseRGB[1] * (ambG + diff1 * 0.68 + diff2) + sAdd)));
+      const b = Math.min(255, Math.max(0, Math.round(baseRGB[2] * (ambB + diff1 * 0.68 + diff2) + sAdd)));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    const windParticles3D = Array.from({ length: 44 }, (_, i) => ({
+      t: Math.random(),
+      lane: i % 3,
+      radial: 0.24 + Math.random() * 0.68,
+      spdMul: 0.85 + Math.random() * 0.30
+    }));
+
+    function render3DScene(dt, phys) {
+      const canvas = document.getElementById('canvas3d');
+      const info = prepareCanvas2D(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+
+      // Smooth mast tilt animation (0 -> 1 tilts LEFT around Z-axis away from human at x=+2.4)
+      const targetTilt = state.folded ? 1 : 0;
+      state.mastTilt += (targetTilt - state.mastTilt) * Math.min(1, dt * 4.5);
+
+      // Sky-to-horizon studio background
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#091e2e');
+      bg.addColorStop(0.60, '#10354a');
+      bg.addColorStop(1, '#16332c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Camera target & distance auto-fit so y = 0..7.3 ALWAYS fits cleanly with ~12% margin
+      const T = [0.35 - state.mastTilt * 1.15, 3.30 - state.mastTilt * 1.25, 0];
+      const baseDist = Math.max(10.8, 12.2 * (h < w ? 1.0 : Math.min(1.38, w < 480 ? 1.32 : 1.12)));
+      const dist = baseDist * state.camDistMul;
+
+      const cosP = Math.cos(state.camPitch), sinP = Math.sin(state.camPitch);
+      const cosY = Math.cos(state.camYaw), sinY = Math.sin(state.camYaw);
+      const camPos = [
+        T[0] + sinY * cosP * dist,
+        T[1] + sinP * dist,
+        T[2] + cosY * cosP * dist
+      ];
+
+      // STRICT RIGHT-HANDED CAMERA BASIS:
+      // At yaw=0, pitch=0: forward=(0,0,-1), worldUp=(0,1,0)
+      // right = cross(forward, worldUp) = (+1,0,0) -> +X is screen RIGHT
+      // camUp = cross(right, forward)   = (0,+1,0) -> +Y is screen UP
+      const forward = vNorm(vSub(T, camPos));
+      const worldUp = [0, 1, 0];
+      const right = vNorm(vCross(forward, worldUp));
+      const camUp = vNorm(vCross(right, forward));
+      const viewDirToCam = vNorm(vSub(camPos, T));
+
+      const focalLen = Math.min(w, h) * 1.18;
+      const cx = w * 0.5, cy = h * 0.50;
+
+      function project(P) {
+        const rel = vSub(P, camPos);
+        const vx = vDot(rel, right);
+        const vy = vDot(rel, camUp);
+        const vz = vDot(rel, forward);
+        if (vz <= 0.25) return null;
+        const s = focalLen / vz;
+        // CRITICAL MINUS SIGN: sy = h*0.5 - (vy/vz)*focalLen because Canvas 2D Y grows downward!
+        return { x: cx + vx * s, y: cy - vy * s, depth: vz, s };
+      }
+
+      // 1. GROUND LAYER (y = 0.0) — Eco circle, grid rings, soft contact shadows
+      const gPts = [];
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * Math.PI * 2;
+        const p = project([Math.cos(a) * 4.4, 0, Math.sin(a) * 4.4]);
+        if (p) gPts.push(p);
+      }
+      if (gPts.length > 3) {
+        ctx.beginPath();
+        gPts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fillStyle = '#1b3e36';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(45, 212, 191, 0.30)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      [2.8, 1.5].forEach(rad => {
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i <= 36; i++) {
+          const a = (i / 36) * Math.PI * 2;
+          const p = project([Math.cos(a) * rad, 0.005, Math.sin(a) * rad]);
+          if (p) { if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y); }
+        }
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+      });
+
+      // Soft contact shadows under slab & human
+      const pSlabS = project([0, 0.01, 0]);
+      if (pSlabS) {
+        ctx.fillStyle = 'rgba(4, 14, 18, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(pSlabS.x + 4, pSlabS.y + 3, 0.90 * pSlabS.s, 0.28 * pSlabS.s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const pHumS = project([2.4, 0.01, 0]);
+      if (pHumS) {
+        ctx.fillStyle = 'rgba(4, 14, 18, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(pHumS.x + 3, pHumS.y + 2, 0.38 * pHumS.s, 0.12 * pHumS.s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw list for Painter's Algorithm (strictly DESCENDING depth: FAR first, NEAR last)
+      const drawList = [];
+
+      function pushPoly(pts3, fillCol, alpha = 1.0, strokeCol = null, strokeW = 1.35) {
+        const ps = [];
+        let zSum = 0;
+        for (const p of pts3) {
+          const pr = project(p);
+          if (!pr) return;
+          ps.push(pr);
+          zSum += pr.depth;
+        }
+        drawList.push({ type: 'poly', depth: zSum / ps.length, ps, fillCol, alpha, strokeCol: strokeCol || fillCol, strokeW });
+      }
+
+      function pushLine(p0, p1, col, wWorld, alpha = 1.0) {
+        const a = project(p0), b = project(p1);
+        if (!a || !b) return;
+        drawList.push({ type: 'line', depth: (a.depth + b.depth) * 0.5, a, b, col, w: Math.max(1.2, wWorld * (a.s + b.s) * 0.5), alpha });
+      }
+
+      function pushCircle(p, rWorld, col, alpha = 1.0, glow = false) {
+        const pr = project(p);
+        if (!pr) return;
+        drawList.push({ type: 'circle', depth: pr.depth, pr, r: Math.max(1.8, rWorld * pr.s), col, alpha, glow });
+      }
+
+      // 2. CONCRETE FOUNDATION SLAB (y = 0.0 to 0.35) + 4 STEEL ANCHOR BOLTS
+      const bw = 0.56, bh = 0.35;
+      const bTop = [158, 173, 190], bSide = [106, 122, 142];
+      const cBot = [[-bw,0,-bw],[bw,0,-bw],[bw,0,bw],[-bw,0,bw]];
+      const cTop = [[-bw,bh,-bw],[bw,bh,-bw],[bw,bh,bw],[-bw,bh,bw]];
+      pushPoly(cTop, shadeBP(bTop, [0, 1, 0], viewDirToCam, 18, 0.14));
+      for (let i = 0; i < 4; i++) {
+        const ni = (i + 1) % 4;
+        const p0 = cBot[i], p1 = cBot[ni], p2 = cTop[ni], p3 = cTop[i];
+        const n = vNorm([(p0[0] + p1[0]) * 0.5, 0, (p0[2] + p1[2]) * 0.5]);
+        pushPoly([p0, p1, p2, p3], shadeBP(bSide, n, viewDirToCam, 14, 0.10));
+      }
+      [[-0.38,-0.38],[0.38,-0.38],[0.38,0.38],[-0.38,0.38]].forEach(([bx, bz]) => {
+        pushLine([bx, bh, bz], [bx, bh + 0.09, bz], '#1e293b', 0.065);
+      });
+
+      // 3. ORANGE-YELLOW SAFETY TILT-HINGE JOINT (y = 0.35 to 0.58, pivot at (0, 0.50, 0))
+      pushLine([0, 0.35, 0], [0, 0.58, 0], '#f59e0b', 0.28);
+      pushCircle([0, 0.50, 0], 0.13, '#fbbf24');
+
+      // 4. HUMAN REFERENCE SILHOUETTE STANDING UPRIGHT AT (2.4, 0, 0)
+      const hx = 2.40, hz = 0.0;
+      pushLine([hx - 0.12, 0.0, hz], [hx - 0.09, 0.85, hz], '#94a3b8', 0.11); // Left leg
+      pushLine([hx + 0.12, 0.0, hz], [hx + 0.09, 0.85, hz], '#94a3b8', 0.11); // Right leg
+      pushLine([hx, 0.85, hz], [hx, 1.38, hz], '#cbd5e1', 0.31);              // Torso
+      pushLine([hx - 0.22, 1.33, hz], [hx - 0.26, 0.88, hz], '#94a3b8', 0.085); // Left arm
+      pushLine([hx + 0.22, 1.33, hz], [hx + 0.26, 0.88, hz], '#94a3b8', 0.085); // Right arm
+      pushLine([hx, 1.38, hz], [hx, 1.46, hz], '#cbd5e1', 0.10);              // Neck
+      pushCircle([hx, 1.58, hz], 0.12, '#e2e8f0');                            // Head (up to y = 1.70)
+
+      // Tilt-down transform around (0, 0.50, 0) -> tilts LEFT (+76 deg) away from human at x=+2.4
+      const theta = state.mastTilt * (76 * Math.PI / 180);
+      const cosT = Math.cos(theta), sinT = Math.sin(theta);
+      const vibAmp = (phys.zone === 'storm' && !state.folded) ? 0.024 : (state.gustOn ? 0.008 : 0.0);
+      const vibX = Math.sin(state.demoTime * 22) * vibAmp;
+
+      function tiltPoint(x, y, z) {
+        const dy = y - 0.50;
+        return [
+          x * cosT - dy * sinT + vibX,
+          0.50 + x * sinT + dy * cosT,
+          z
+        ];
+      }
+
+      // 5. TAPERED WHITE/LIGHT-SLATE STEEL MAST POLE (y = 0.58 UP to y = 5.45)
+      const segs = 7;
+      for (let i = 0; i < segs; i++) {
+        const y0 = 0.58 + (i / segs) * (5.45 - 0.58);
+        const y1 = 0.58 + ((i + 1) / segs) * (5.45 - 0.58);
+        const wSeg = 0.23 - (i / segs) * 0.065;
+        pushLine(tiltPoint(0, y0, 0), tiltPoint(0, y1, 0), '#e2e8f0', wSeg);
+      }
+      // Horizontal yaw pivot bearing disc at top of pole (0, 5.45, 0)
+      pushLine(tiltPoint(0, 5.40, 0), tiltPoint(0, 5.52, 0), '#475569', 0.28);
+
+      // 6. LIAM F1 TURBINE ASSEMBLY (axis horizontal along +X at y = 6.20)
+      const visScale = (state.D / 1.50) * 1.15;
+      const hubY = 6.20;
+
+      function tLocal(lx, ly, lz) {
+        return tiltPoint(lx * visScale, hubY + ly * visScale, lz * visScale);
+      }
+
+      // 6A. OLIVE GREEN C-SHAPED YOKE (#5a6f31) — CURVES STRICTLY BELOW THE SPIRAL BLADES!
+      const yokePts = [
+        [-0.64,  0.00, 0], // Front nose bearing mount (left)
+        [-0.78, -0.34, 0],
+        [-0.66, -0.82, 0],
+        [-0.30, -1.04, 0], // Bottom cradle below blades
+        [ 0.00, -1.06, 0], // Connects directly to yaw pivot bearing above pole
+        [ 0.42, -1.00, 0],
+        [ 0.78, -0.74, 0],
+        [ 0.88, -0.30, 0],
+        [ 0.88,  0.00, 0]  // Rear tail pod mount (right)
+      ];
+      for (let i = 0; i < yokePts.length - 1; i++) {
+        pushLine(
+          tLocal(...yokePts[i]),
+          tLocal(...yokePts[i + 1]),
+          '#5a6f31',
+          (i === 3 || i === 4) ? 0.19 * visScale : 0.15 * visScale
+        );
+      }
+      // Neat triangular strut window on front olive arm
+      pushLine(tLocal(-0.66, -0.15, 0), tLocal(-0.46, -0.58, 0), '#4d6128', 0.055 * visScale);
+      // Connect bottom of C-yoke down to top pole bearing disc
+      pushLine(tLocal(0, -1.06, 0), tiltPoint(0, 5.45, 0), '#4d6128', 0.22 * visScale);
+      // Small olive dorsal fin behind rear tail pod
+      pushPoly([
+        tLocal(0.88, 0.08, 0),
+        tLocal(1.26, 0.44, 0),
+        tLocal(1.30, 0.10, 0),
+        tLocal(0.90, -0.08, 0)
+      ], '#4d6128');
+
+      // 6B. REAR AERODYNAMIC TAIL POD (PMG HOUSING) at x = +0.78..+1.35 * scale + LED ring
+      pushLine(tLocal(0.76, 0, 0), tLocal(1.28, 0, 0), '#334155', 0.34 * visScale);
+      const ledCol = phys.zone === 'storm' ? '#ef4444' :
+                     phys.zone === 'brake' ? '#f59e0b' :
+                     phys.zone === 'gen'   ? '#10b981' : '#64748b';
+      const ledAlpha = (phys.zone === 'storm' || phys.zone === 'brake') ? (Math.sin(state.demoTime * 11) > 0 ? 1 : 0.32) : 0.96;
+      pushCircle(tLocal(1.30, 0, 0), 0.115 * visScale, ledCol, ledAlpha, true);
+
+      // 6C. BULLET NOSE CONE POINTING LEFT (-X) at x = -1.35..-0.60 * scale
+      const noseLen = state.nose === 'long' ? 0.90 : state.nose === 'blunt' ? 0.52 : 0.72;
+      const noseX0 = -0.60;
+      const nSegs = 6;
+      for (let i = 0; i < nSegs; i++) {
+        const t0 = i / nSegs, t1 = (i + 1) / nSegs;
+        const x0 = noseX0 - t0 * noseLen, x1 = noseX0 - t1 * noseLen;
+        const rMid = 0.24 * Math.pow(Math.max(0.06, 1 - Math.pow((t0 + t1) * 0.5, 2)), state.nose === 'blunt' ? 0.38 : 0.56);
+        const col = i === 1 ? '#ea580c' : (i === 0 ? '#cbd5e1' : '#e2e8f0');
+        pushLine(tLocal(x0, 0, 0), tLocal(x1, 0, 0), col, rMid * 1.48 * visScale);
+      }
+
+      // 6D. 3 SLEEK METALLIC SUPPORT STRUTS
+      for (let b = 0; b < 3; b++) {
+        const th = state.rotorAngle + b * (Math.PI * 2 / 3) + 0.52;
+        pushLine(
+          tLocal(0.72, 0, 0),
+          tLocal(0.68, Math.cos(th) * 0.78, Math.sin(th) * 0.78),
+          '#e2e8f0', 0.028 * visScale
+        );
+      }
+
+      // 6E. 3 SOLID COMPOSITE ARCHIMEDES SPIRAL BLADES (28x6, ZERO wireframe, extruded outer rim)
+      const bladeRGB = hexToRgb255(state.bladeColor);
+      const rimRGB = [Math.max(0, bladeRGB[0] - 28), Math.max(0, bladeRGB[1] - 28), Math.max(0, bladeRGB[2] - 28)];
+      const alphaF = state.alpha / 60;
+      const uSteps = 28, vSteps = 6;
+      const maxR = 0.84;
+
+      function spiralPt(baseTh, u, v) {
+        const x = -0.58 + u * 1.30; // Flaring from -0.58 (front narrow) to +0.72 (rear wide)
+        const r = (0.18 + u * 0.82) * maxR * (0.20 + 0.80 * v);
+        const th = baseTh + u * (Math.PI * 1.18 * alphaF) + v * 0.22;
+        return tLocal(x, Math.cos(th) * r, Math.sin(th) * r);
+      }
+
+      for (let b = 0; b < 3; b++) {
+        const baseTh = state.rotorAngle + b * (Math.PI * 2 / 3);
+        const grid = [];
+        for (let iu = 0; iu <= uSteps; iu++) {
+          const row = [];
+          for (let iv = 0; iv <= vSteps; iv++) {
+            row.push(spiralPt(baseTh, iu / uSteps, iv / vSteps));
+          }
+          grid.push(row);
+        }
+
+        for (let iu = 0; iu < uSteps; iu++) {
+          for (let iv = 0; iv < vSteps; iv++) {
+            const p00 = grid[iu][iv], p10 = grid[iu + 1][iv], p11 = grid[iu + 1][iv + 1], p01 = grid[iu][iv + 1];
+            const n = vNorm(vCross(vSub(p10, p00), vSub(p01, p00)));
+            const col = shadeBP(bladeRGB, n, viewDirToCam, 40, 0.46);
+            // Fill AND stroke with SAME color (1.35px) -> ZERO hairline cracks / wireframe!
+            pushPoly([p00, p10, p11, p01], col, state.bladeOpacity, col, 1.35);
+          }
+          // Extruded physical rim thickness along outer curved edge
+          const r0 = grid[iu][vSteps], r1 = grid[iu + 1][vSteps];
+          pushLine(r0, r1, shadeBP(rimRGB, [0, 0.8, 0.5], viewDirToCam, 22, 0.24), 0.044 * visScale, state.bladeOpacity);
+        }
+      }
+
+      // 7. SPARSE WIND PARTICLES LEFT -> RIGHT (-X -> +X), 3 MODES
+      if (state.windMode !== 'off') {
+        const count = state.windMode === 'soft' ? 24 : 44;
+        const pAlpha = state.windMode === 'soft' ? 0.50 : 0.82;
+        const spdVis = Math.max(0.14, state.windLive / 10.0) * (state.slowMo ? 0.25 : 1.0) * (state.playing ? 1 : 0);
+
+        for (let i = 0; i < count; i++) {
+          const p = windParticles3D[i];
+          p.t += dt * 0.36 * spdVis * p.spdMul;
+          if (p.t > 1) p.t -= 1;
+
+          const getW = (tVal) => {
+            if (tVal < 0.25) {
+              const k = tVal / 0.25;
+              const ang = p.lane * (Math.PI * 2 / 3) + p.radial * 1.4;
+              const r = (0.14 + p.radial * 0.48) * (1 - k * 0.18);
+              return tLocal(-2.35 + k * 1.75, Math.cos(ang) * r, Math.sin(ang) * r);
+            } else if (tVal < 0.76) {
+              const u = (tVal - 0.25) / 0.51;
+              const th = state.rotorAngle + p.lane * (Math.PI * 2 / 3) + u * (Math.PI * 1.15 * alphaF) + 0.34;
+              const r = (0.20 + u * 0.72) * maxR * (0.48 + p.radial * 0.42);
+              return tLocal(-0.58 + u * 1.30, Math.cos(th) * r, Math.sin(th) * r);
+            } else {
+              const k = (tVal - 0.76) / 0.24;
+              const th = state.rotorAngle + p.lane * (Math.PI * 2 / 3) + Math.PI * 1.15 * alphaF + 0.34 + k * 0.50;
+              const r = (maxR * (0.55 + p.radial * 0.38)) * (1 + k * 0.34);
+              return tLocal(0.72 + k * 1.35, Math.cos(th) * r, Math.sin(th) * r);
+            }
+          };
+
+          const w1 = getW(p.t), w2 = getW(Math.min(1, p.t + 0.025));
+          const pr1 = project(w1), pr2 = project(w2);
+          if (pr1 && pr2) {
+            let col = '#60a5fa';
+            if (p.t >= 0.25 && p.t < 0.52) col = '#fb923c';
+            else if (p.t >= 0.52 && p.t < 0.76) col = '#22d3ee';
+            else if (p.t >= 0.76) col = '#bae6fd';
+            drawList.push({ type: 'particle', depth: pr1.depth, p1: pr1, p2: pr2, col, alpha: p.t >= 0.76 ? pAlpha * 0.65 : pAlpha });
+          }
+        }
+      }
+
+      // PAINTER'S ALGORITHM: STRICTLY DESCENDING DEPTH (FAR FIRST, NEAR LAST)
+      drawList.sort((a, b) => b.depth - a.depth);
+      ctx.lineJoin = 'round';
+
+      for (const item of drawList) {
+        ctx.globalAlpha = item.alpha !== undefined ? item.alpha : 1.0;
+        if (item.type === 'poly') {
+          ctx.beginPath();
+          item.ps.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+          ctx.closePath();
+          ctx.fillStyle = item.fillCol;
+          ctx.fill();
+          ctx.strokeStyle = item.strokeCol;
+          ctx.lineWidth = item.strokeW;
+          ctx.stroke();
+        } else if (item.type === 'line') {
+          ctx.strokeStyle = item.col;
+          ctx.lineWidth = item.w;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(item.a.x, item.a.y);
+          ctx.lineTo(item.b.x, item.b.y);
+          ctx.stroke();
+        } else if (item.type === 'circle') {
+          if (item.glow) {
+            ctx.fillStyle = item.col;
+            ctx.globalAlpha = item.alpha * 0.35;
+            ctx.beginPath(); ctx.arc(item.pr.x, item.pr.y, item.r * 2.0, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = item.alpha;
+          }
+          ctx.fillStyle = item.col;
+          ctx.beginPath(); ctx.arc(item.pr.x, item.pr.y, item.r, 0, Math.PI * 2); ctx.fill();
+        } else if (item.type === 'particle') {
+          const ang = Math.atan2(item.p2.y - item.p1.y, item.p2.x - item.p1.x);
+          ctx.fillStyle = item.col;
+          ctx.strokeStyle = item.col;
+          ctx.beginPath(); ctx.arc(item.p1.x, item.p1.y, 2.0, 0, Math.PI * 2); ctx.fill();
+          ctx.save();
+          ctx.translate(item.p1.x, item.p1.y);
+          ctx.rotate(ang);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(1.0, -2.2); ctx.lineTo(4.2, 0); ctx.lineTo(1.0, 2.2); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1.0;
+
+      // 8. UPRIGHT CLEAN LABELS ("1,7 m", "5,5 m", "the Archimedes", "D = 1,50 m")
+      const pHumLbl = project([hx, 1.88, hz]);
+      if (pHumLbl) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('1,7 m', pHumLbl.x, pHumLbl.y);
+      }
+
+      if (state.mastTilt < 0.15) {
+        const dBot = project([-1.60, 0, 0]);
+        const dTop = project([-1.60, 5.45, 0]);
+        if (dBot && dTop) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(45, 212, 191, 0.55)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(dBot.x, dBot.y); ctx.lineTo(dTop.x, dTop.y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#99f6e4';
+          ctx.font = '700 11px sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('5,5 m', dBot.x - 6, (dBot.y + dTop.y) * 0.5);
+          ctx.restore();
+        }
+      }
+
+      const pBadge = project(tLocal(-0.30, -1.28, 0));
+      if (pBadge) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('the Archimedes', pBadge.x, pBadge.y);
+      }
+      const pDiam = project(tLocal(0.08, 1.08, 0));
+      if (pDiam) {
+        ctx.fillStyle = '#99f6e4';
+        ctx.font = '700 10.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`D = ${state.D.toFixed(2).replace('.', ',')} m`, pDiam.x, pDiam.y);
+      }
+    }
+
+    /* ==========================================================================
+       4. SECTION 4A: PASSIVE YAW 2D TOP-DOWN
+       ========================================================================== */
+    function renderPassiveYaw(dt) {
+      const canvas = document.getElementById('canvasYaw');
+      const info = prepareCanvas2D(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+
+      if (state.yawWindDrift) {
+        state.yawWindDeg = Math.round(Math.sin(state.demoTime * 0.45) * 145);
+        document.getElementById('rngYawDeg').value = state.yawWindDeg;
+        document.getElementById('valYawDeg').textContent = state.yawWindDeg + '°';
+      }
+      if (state.yawAuto) {
+        let diff = state.yawWindDeg - state.yawTurbinDeg;
+        while (diff > 180) diff -= 360;
+        while (diff < -180) diff += 360;
+        state.yawTurbinDeg += diff * Math.min(1, dt * 2.6);
+      }
+
+      ctx.fillStyle = '#071929'; ctx.fillRect(0, 0, w, h);
+      const cx = w * 0.5, cy = h * 0.52;
+      const windRad = (state.yawWindDeg * Math.PI) / 180;
+      const turbRad = (state.yawTurbinDeg * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(windRad);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.72)'; ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      for (let i = -3; i <= 3; i++) {
+        const y = i * 32;
+        const x = -w * 0.45 + ((state.demoTime * 95 + (i + 5) * 45) % (w * 0.9));
+        ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x + 2, y - 2.4); ctx.lineTo(x + 6, y); ctx.lineTo(x + 2, y + 2.4); ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(turbRad);
+      ctx.fillStyle = '#5a6f31';
+      drawRoundedRect(ctx, -44, -6, 118, 12, 6); ctx.fill();
+
+      const grad = ctx.createLinearGradient(-44, 0, 54, 0);
+      grad.addColorStop(0, shadeColor(state.bladeColor, 0.76));
+      grad.addColorStop(0.5, state.bladeColor);
+      grad.addColorStop(1, shadeColor(state.bladeColor, 0.62));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-40, -12); ctx.lineTo(46, -46);
+      ctx.quadraticCurveTo(58, 0, 46, 46); ctx.lineTo(-40, 12);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.48)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(15,23,42,0.32)';
+      for (let r = 0; r < 3; r++) {
+        const phase = ((state.demoTime * 1.4 + r / 3) % 1);
+        const rx = -32 + phase * 76, ry = 11 + phase * 33;
+        ctx.beginPath(); ctx.moveTo(rx, -ry); ctx.quadraticCurveTo(rx + 10, 0, rx, ry); ctx.stroke();
+      }
+
+      // Prominent metallic black bullet nose cone + orange accent band
+      const noseGrad = ctx.createLinearGradient(-78, -12, -38, 12);
+      noseGrad.addColorStop(0, '#475569'); noseGrad.addColorStop(0.45, '#1e293b'); noseGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = noseGrad;
+      ctx.beginPath();
+      ctx.moveTo(-39, -13); ctx.quadraticCurveTo(-82, -7, -82, 0); ctx.quadraticCurveTo(-82, 7, -39, 13);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-48, -10.5); ctx.quadraticCurveTo(-51, 0, -48, 10.5); ctx.stroke();
+
+      ctx.fillStyle = '#334155'; drawRoundedRect(ctx, 48, -11, 24, 22, 6); ctx.fill();
+      ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(66, 0, 3.6, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(28, 0, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Upright labels
+      const noseX = cx + Math.cos(turbRad) * (-88), noseY = cy + Math.sin(turbRad) * (-88);
+      const cpX = cx + Math.cos(turbRad) * 28, cpY = cy + Math.sin(turbRad) * 28;
+      ctx.font = '700 11px sans-serif';
+      ctx.fillStyle = '#fdba74'; ctx.textAlign = 'center'; ctx.fillText('Mũi nón', noseX, noseY - 12);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fde68a'; ctx.fillText('Pivot', cx - 14, cy - 18);
+      ctx.fillStyle = '#fda4af'; ctx.fillText('CP', cpX + 8, cpY + 18);
+
+      let diff = state.yawWindDeg - state.yawTurbinDeg;
+      while (diff > 180) diff -= 360; while (diff < -180) diff += 360;
+      if (Math.abs(diff) > 6) {
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, 84, turbRad, windRad, diff < 0); ctx.stroke();
+        ctx.fillStyle = '#fdba74'; ctx.textAlign = 'center'; ctx.fillText('M_yaw tự xoay', cx, h - 14);
+      }
+    }
+
+    /* ==========================================================================
+       5. SECTION 4B: 2D MAGNIFIER (100% CURVED FLOW INSIDE CHANNEL)
+       ========================================================================== */
+    const MAG_STEPS = [
+      { title: 'Bước 1/5: Tách luồng vào khe', text: 'Gió thổi tới mũi nón được tách đều và dẫn vào miệng 3 khe xoắn ốc. <strong>Ví dụ minh họa:</strong> Như nước chảy vào miệng phễu uốn cong. <strong>Điểm mấu chốt:</strong> Dòng khí bám sát bề mặt.' },
+      { title: 'Bước 2/5: Lực đẩy (+P) ép vào thành cong', text: 'Dòng khí bị thành cánh dưới ép đổi hướng liên tục, tạo áp suất dương <b>+P (cam)</b> đẩy thành cánh quay. <strong>Điểm mấu chốt:</strong> 100% hạt gió lượn cong trong lòng khe, không đâm xuyên thành cánh.' },
+      { title: 'Bước 3/5: Lực hút (-P) dọc mặt cong trên', text: 'Song song đó, dòng khí trượt nhanh dọc mặt cong trên tạo áp suất âm <b>-P (cyan)</b> hút cánh về phía trước, tăng hiệu suất so với cánh đẩy thuần túy.' },
+      { title: 'Bước 4/5: 3 cánh xoắn 120° quay êm', text: 'Ba khe xoắn ốc gối đầu nhau cách đều 120° giúp mô-men xoắn liên tục, không giật cục và giảm độ ồn dưới 45 dB(A).' },
+      { title: 'Bước 5/5: Mặt trái vật lý & Giới hạn Betz', text: 'Mọi tua-bin đều bị chặn bởi giới hạn Betz (59,3%); thực tế Liam F1 đạt C_p ≈ 0,27–0,28 nên tối ưu cho tải nhỏ ban đêm &amp; Check-in Xanh.' }
+    ];
+
+    const magParticles = Array.from({ length: 64 }, () => ({ t: Math.random(), u: 0.16 + Math.random() * 0.68, spd: 0.8 + Math.random() * 0.4 }));
+    function quadBezier(p0, p1, p2, t) {
+      const mt = 1 - t;
+      return { x: mt*mt*p0.x + 2*mt*t*p1.x + t*t*p2.x, y: mt*mt*p0.y + 2*mt*t*p1.y + t*t*p2.y };
+    }
+
+    function renderMagnifier2D(dt) {
+      const canvas = document.getElementById('canvasMag');
+      const info = prepareCanvas2D(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.fillStyle = '#071929'; ctx.fillRect(0, 0, w, h);
+
+      if (state.magTab === 2) {
+        const cx = w * 0.5, cy = h * 0.5, maxR = Math.min(w, h) * 0.40;
+        const angBase = state.demoTime * (0.9 + Math.min(2.5, state.windLive * 0.15));
+        for (let b = 0; b < 3; b++) {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(angBase + b * (Math.PI * 2 / 3));
+          ctx.beginPath();
+          for (let i = 0; i <= 40; i++) {
+            const t = i / 40, r = 10 + t * maxR, th = t * Math.PI * 1.35;
+            const x = Math.cos(th)*r, y = Math.sin(th)*r;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = state.bladeColor; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#99f6e4'; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Mặt chính diện 3 cánh xoắn 120°', cx, h - 14);
+        return;
+      }
+
+      const windFactor = Math.min(1.6, Math.max(0.2, state.windLive / 10));
+      const vibY = Math.sin(state.demoTime * 11) * (1.4 * windFactor);
+      const lift = ((state.alpha - 35) / 40) * 30;
+
+      const top0 = { x: w*0.08, y: h*0.28 + vibY }, top1 = { x: w*0.50, y: h*0.16 - lift*0.4 + vibY }, top2 = { x: w*0.90, y: h*0.50 + vibY };
+      const bot0 = { x: w*0.08, y: h*0.56 + vibY }, bot1 = { x: w*0.46, y: h*0.50 - lift*0.2 + vibY }, bot2 = { x: w*0.84, y: h*0.84 + vibY };
+
+      const pPlus = quadBezier(bot0, bot1, bot2, 0.52);
+      const gPlus = ctx.createRadialGradient(pPlus.x, pPlus.y - 14, 4, pPlus.x, pPlus.y - 14, 58);
+      gPlus.addColorStop(0, 'rgba(251, 146, 60, 0.34)'); gPlus.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = gPlus; ctx.beginPath(); ctx.arc(pPlus.x, pPlus.y - 14, 58, 0, Math.PI * 2); ctx.fill();
+
+      const pMinus = quadBezier(top0, top1, top2, 0.56);
+      const gMinus = ctx.createRadialGradient(pMinus.x, pMinus.y + 16, 4, pMinus.x, pMinus.y + 16, 54);
+      gMinus.addColorStop(0, 'rgba(34, 211, 238, 0.32)'); gMinus.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = gMinus; ctx.beginPath(); ctx.arc(pMinus.x, pMinus.y + 16, 54, 0, Math.PI * 2); ctx.fill();
+
+      const drawWall = (a, b, c) => {
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(b.x, b.y, c.x, c.y);
+        ctx.strokeStyle = state.bladeColor; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+      };
+      drawWall(top0, top1, top2); drawWall(bot0, bot1, bot2);
+
+      const flowSpeed = 0.28 + Math.min(0.65, state.windLive * 0.035);
+      for (const mp of magParticles) {
+        mp.t += dt * flowSpeed * mp.spd;
+        if (mp.t > 1) mp.t -= 1;
+        const posAt = (tVal) => {
+          const ptT = quadBezier(top0, top1, top2, tVal), ptB = quadBezier(bot0, bot1, bot2, tVal);
+          return { x: ptT.x*(1-mp.u) + ptB.x*mp.u, y: ptT.y*(1-mp.u) + ptB.y*mp.u };
+        };
+        const p1 = posAt(mp.t), p2 = posAt(Math.min(1, mp.t + 0.03));
+        const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+        let col = '#60a5fa';
+        if (mp.t > 0.22 && mp.t < 0.85) col = mp.u > 0.52 ? '#fb923c' : '#22d3ee';
+
+        ctx.save(); ctx.fillStyle = col; ctx.strokeStyle = col;
+        ctx.beginPath(); ctx.arc(p1.x, p1.y, 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.translate(p1.x, p1.y); ctx.rotate(ang); ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(1.4, -2.5); ctx.lineTo(5.0, 0); ctx.lineTo(1.4, 2.5); ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.font = '700 11px sans-serif';
+      ctx.fillStyle = '#fdba74'; ctx.fillText('Lực đẩy (+P)', pPlus.x - 36, pPlus.y + 24);
+      ctx.fillStyle = '#67e8f9'; ctx.fillText('Lực hút (-P)', pMinus.x - 24, pMinus.y - 16);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillText('Gió vào →', 12, h * 0.43);
+      ctx.fillText('Khí thoát nghiêng ↘', w - 126, h - 14);
+    }
+
+    /* ==========================================================================
+       6. SECTION 5: HYBRID 24H CHART & LIVE-SYNCED CHECK-IN XANH SCENE
+       ========================================================================== */
+    function renderHybridChart() {
+      const canvas = document.getElementById('canvasHybrid');
+      const info = prepareCanvas2D(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+
+      const padL = 38, padR = 16, padT = 24, padB = 30;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      const windP = computePhysics(state.siteVeff, { ...state, folded: false }).P;
+      const maxY = Math.max(400, windP * 1.6, 550);
+
+      ctx.strokeStyle = state.dark ? 'rgba(148,163,184,0.20)' : 'rgba(15,23,42,0.12)';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (ch * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      }
+
+      ctx.beginPath(); ctx.moveTo(padL, padT + ch);
+      for (let hr = 0; hr <= 24; hr++) {
+        const x = padL + (hr / 24) * cw;
+        const solar = (hr >= 6 && hr <= 18) ? Math.sin(((hr - 6) / 12) * Math.PI) * 420 : 0;
+        ctx.lineTo(x, padT + ch - (solar / maxY) * ch);
+      }
+      ctx.lineTo(w - padR, padT + ch); ctx.closePath();
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.28)'; ctx.fill();
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.beginPath();
+      for (let hr = 0; hr <= 24; hr++) {
+        const x = padL + (hr / 24) * cw;
+        const pVal = Math.min(state.Prated, windP * ((hr < 6 || hr > 17) ? 1.15 : 0.85));
+        const y = padT + ch - (pVal / maxY) * ch;
+        if (hr === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 2.6; ctx.stroke();
+
+      ctx.fillStyle = state.dark ? '#e2e8f0' : '#334155';
+      ctx.font = '600 10.5px sans-serif';
+      [0, 6, 12, 18, 24].forEach(hr => ctx.fillText(hr + 'h', padL + (hr / 24) * cw - 8, h - 10));
+      ctx.fillStyle = '#f59e0b'; ctx.fillText('● Solar (06–18h)', padL + 6, 14);
+      ctx.fillStyle = '#14b8a6'; ctx.fillText('● Liam F1 (24h)', padL + 112, 14);
+    }
+
+    const sceneWindDots = Array.from({ length: 20 }, () => ({ x: Math.random(), y: 0.14 + Math.random() * 0.45, s: 0.7 + Math.random() * 0.6 }));
+    function renderCheckinScene(dt, phys) {
+      const canvas = document.getElementById('canvasScene');
+      const info = prepareCanvas2D(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+
+      const light = Number(state.sceneLight) / 100; // Properly handles 0%!
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, `rgb(${Math.round(8+light*52)},${Math.round(20+light*130)},${Math.round(44+light*178)})`);
+      g.addColorStop(0.68, `rgb(${Math.round(18+light*148)},${Math.round(38+light*168)},${Math.round(64+light*158)})`);
+      g.addColorStop(1, state.sceneType === 'beach' ? '#d8b26e' : '#2d4f38');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = light > 0.3 ? '#fde047' : '#e2e8f0';
+      ctx.beginPath(); ctx.arc(w * 0.82, h * (0.45 - light * 0.25), 16, 0, Math.PI * 2); ctx.fill();
+
+      if (state.sceneType === 'beach') {
+        ctx.fillStyle = `rgba(14, 116, 144, ${0.42 + light * 0.42})`;
+        ctx.fillRect(0, h * 0.62, w, h * 0.14);
+      } else if (state.sceneType === 'hill') {
+        ctx.fillStyle = '#1e3f2b';
+        ctx.beginPath(); ctx.moveTo(0, h*0.74);
+        ctx.quadraticCurveTo(w*0.3, h*0.46, w*0.65, h*0.68);
+        ctx.quadraticCurveTo(w*0.85, h*0.54, w, h*0.72);
+        ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = '#334155'; ctx.fillRect(w*0.1, h*0.56, w*0.32, h*0.2);
+        ctx.fillStyle = light < 0.45 ? '#fef08a' : '#94a3b8';
+        ctx.fillRect(w*0.14, h*0.61, 22, 16); ctx.fillRect(w*0.26, h*0.61, 22, 16);
+      }
+
+      ctx.fillStyle = state.sceneType === 'beach' ? '#c2a173' : '#254230';
+      ctx.fillRect(0, h * 0.74, w, h * 0.26);
+
+      const spd = (0.08 + state.windLive * 0.024) * (state.playing ? 1 : 0);
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+      for (const d of sceneWindDots) {
+        d.x += dt * spd * d.s; if (d.x > 1.05) d.x = -0.05;
+        ctx.beginPath(); ctx.arc(d.x * w, d.y * h, 1.9, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Synchronized Liam F1 Archimedes Spiral Funnel (tilts LEFT when folded!)
+      const baseX = w * 0.66, baseY = h * 0.80, hingeY = baseY - 22;
+      const foldRad = state.mastTilt * (76 * Math.PI / 180);
+      const topX = baseX - Math.sin(foldRad) * 96;
+      const topY = hingeY - Math.cos(foldRad) * 96;
+
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(baseX, baseY); ctx.lineTo(baseX, hingeY); ctx.lineTo(topX, topY); ctx.stroke();
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(baseX, hingeY, 3.8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save(); ctx.translate(topX, topY); ctx.rotate(-foldRad);
+      // Olive C-yoke under funnel
+      ctx.strokeStyle = '#5a6f31'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, -10, 14, 0.2, Math.PI - 0.2); ctx.stroke();
+      // Conical Archimedes spiral funnel silhouette
+      ctx.translate(0, -16);
+      ctx.rotate(state.rotorAngle);
+      for (let b = 0; b < 3; b++) {
+        ctx.save(); ctx.rotate(b * (Math.PI * 2 / 3));
+        ctx.beginPath();
+        for (let i = 0; i <= 18; i++) {
+          const t = i / 18, r = 3 + t * 20, th = t * Math.PI * 1.25;
+          const x = Math.cos(th)*r, y = Math.sin(th)*r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = state.bladeColor; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      if (light < 0.45 && phys.P >= 15) {
+        for (let i = 0; i < 4; i++) {
+          const lx = w * (0.18 + i * 0.14), ly = h * 0.82;
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.35)'; ctx.beginPath(); ctx.arc(lx, ly, 14, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    /* ==========================================================================
+       7. SCROLL-REACTIVE WIND & LEAVES OVERLAY + WEB AUDIO API
+       ========================================================================== */
+    const isMob = window.innerWidth < 768;
+    const leaves = Array.from({ length: isMob ? 12 : 22 }, () => ({
+      x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+      sz: 6 + Math.random() * 6, rot: Math.random() * Math.PI * 2,
+      vx: 16 + Math.random() * 24, vy: 14 + Math.random() * 20
+    }));
+    const streaks = Array.from({ length: isMob ? 5 : 8 }, () => ({
+      x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+      len: 50 + Math.random() * 70, spd: 90 + Math.random() * 80
+    }));
+
+    function renderWindLeaves(dt) {
+      const canvas = document.getElementById('windLeafCanvas');
+      const info = prepareCanvas2D(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      if (!state.windFxOn) { ctx.clearRect(0, 0, w, h); return; }
+
+      state.scrollVel *= 0.91;
+      const sv = Math.max(-45, Math.min(45, state.scrollVel));
+
+      ctx.strokeStyle = state.dark ? 'rgba(94, 234, 212, 0.13)' : 'rgba(15, 118, 110, 0.11)';
+      ctx.lineWidth = 1.4;
+      for (const s of streaks) {
+        s.x += (s.spd + Math.abs(sv) * 4) * dt; s.y -= sv * 0.45;
+        if (s.x > w + s.len) s.x = -s.len;
+        if (s.y < -20) s.y = h + 20; if (s.y > h + 20) s.y = -20;
+        ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.quadraticCurveTo(s.x + s.len*0.5, s.y - 6, s.x + s.len, s.y); ctx.stroke();
+      }
+      for (const l of leaves) {
+        l.x += (l.vx + Math.abs(sv) * 1.6) * dt; l.y += l.vy * dt - sv * 0.55; l.rot += (1.2 + Math.abs(sv)*0.05) * dt;
+        if (l.x > w + 20) l.x = -20; if (l.y > h + 20) l.y = -20; if (l.y < -20) l.y = h + 20;
+        ctx.save(); ctx.translate(l.x, l.y); ctx.rotate(l.rot);
+        ctx.fillStyle = state.dark ? 'rgba(74, 222, 128, 0.36)' : 'rgba(21, 128, 61, 0.26)';
+        ctx.beginPath(); ctx.ellipse(0, 0, l.sz, l.sz * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    let audioCtx = null, audioNode = null, audioGain = null, analyser = null, audioActiveType = null;
+    function stopAudio() {
+      if (audioNode) { try { audioNode.stop(); } catch (e) {} audioNode = null; }
+      audioActiveType = null;
+      document.querySelectorAll('.audio-src').forEach(b => b.classList.remove('active'));
+      document.getElementById('audioDbBadge').textContent = '0.0 dB(A)';
+    }
+    function startAudioSource(type) {
+      try {
+        stopAudio();
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const vol = (parseInt(document.getElementById('rngAudioVol').value, 10) || 0) / 100;
+        analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
+        audioGain = audioCtx.createGain();
+        audioGain.gain.value = vol * (type === 'big' ? 0.55 : type === 'wave' ? 0.35 : type === 'liam' ? 0.22 : 0.16);
+        const bufSize = audioCtx.sampleRate * 2;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass';
+        filter.frequency.value = type === 'big' ? 680 : type === 'wave' ? 420 : type === 'liam' ? 240 : 180;
+        src.connect(filter); filter.connect(audioGain); audioGain.connect(analyser); analyser.connect(audioCtx.destination);
+        src.start(); audioNode = src; audioActiveType = type;
+        document.querySelectorAll('.audio-src').forEach(b => b.classList.toggle('active', b.dataset.src === type));
+      } catch (e) { showToast('Trình duyệt chưa cho phép phát âm thanh.'); }
+    }
+    function playTestBell() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(587.3, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+        osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+      } catch (e) {}
+    }
+    function renderAudioWave() {
+      const canvas = document.getElementById('canvasAudio');
+      const info = prepareCanvas2D(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      ctx.fillStyle = '#071929'; ctx.fillRect(0, 0, w, h);
+      const vol = parseInt(document.getElementById('rngAudioVol').value, 10) || 0;
+      if (!audioActiveType || !analyser || vol === 0) {
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+        ctx.beginPath(); ctx.moveTo(0, h/2); ctx.lineTo(w, h/2); ctx.stroke();
+        document.getElementById('audioDbBadge').textContent = '0.0 dB(A)';
+        return;
+      }
+      const arr = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteTimeDomainData(arr);
+      let sumSq = 0;
+      ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i < arr.length; i++) {
+        const v = (arr[i] - 128) / 128; sumSq += v * v;
+        const x = (i / (arr.length - 1)) * w, y = h*0.5 + v*h*0.42;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      const rms = Math.sqrt(sumSq / arr.length);
+      const baseDb = audioActiveType === 'big' ? 63 : audioActiveType === 'wave' ? 50 : audioActiveType === 'liam' ? 43 : 40;
+      document.getElementById('audioDbBadge').textContent = Math.max(0, (baseDb * (vol / 100)) + rms * 8).toFixed(1) + ' dB(A)';
+    }
+
+    /* ==========================================================================
+       8. UI SYNC, GLOSSARY, REPORT & SLIDES
+       ========================================================================== */
+    function updateSiteCheck() {
+      const reg = parseFloat(document.getElementById('siteRegion').value);
+      const obs = parseFloat(document.getElementById('siteObstacle').value);
+      const dist = parseFloat(document.getElementById('siteDist').value);
+      const veff = +(reg * obs).toFixed(2);
+      state.siteVeff = veff;
+
+      const ph = computePhysics(veff, { ...state, folded: false });
+      const eYear = computeAnnualEnergy(veff);
+
+      let status = 'green', title = '🟢 ĐÈN XANH — Rất phù hợp lắp Liam F1',
+          desc = 'Gió thông thoáng và khoảng cách an toàn. Phù hợp lắp trụ độc lập 5,5 m kết hợp điểm nhấn Check-in Xanh.';
+      if (veff < 4.0 || dist < 10) {
+        status = 'red';
+        title = '🔴 ĐÈN ĐỎ — Không khuyến nghị lắp tại vị trí này';
+        desc = dist < 10 ? 'Khoảng cách tới phòng ngủ < 10 m dễ gây rung/ù kết cấu. Cần dời vị trí ra xa ≥ 10 m.' : 'Tốc độ gió thực tế quá thấp (< 4,0 m/s), hiệu quả phát điện không đáng kể.';
+      } else if (veff < 5.2 || dist < 15) {
+        status = 'yellow';
+        title = '🟡 ĐÈN VÀNG — Cần khảo sát kỹ & tối ưu vị trí trụ';
+        desc = 'Gió trung bình hoặc khoảng cách 10–14 m. Nên chọn vị trí thoáng nhất và ưu tiên giá trị Check-in Xanh.';
+      }
+      state.siteStatus = status;
+
+      document.getElementById('siteTrafficBox').className = 'traffic-box ' + status;
+      document.getElementById('siteTrafficTitle').textContent = title;
+      document.getElementById('siteTrafficDesc').textContent = desc;
+      document.getElementById('siteVeffBadge').textContent = `v_eff = ${veff.toFixed(2)} m/s`;
+      document.getElementById('siteKpiVeff').textContent = `${veff.toFixed(2)} m/s`;
+      document.getElementById('siteKpiEyear').textContent = `${Math.round(eYear)} kWh/năm`;
+      document.getElementById('siteKpiP').textContent = `${Math.round(ph.P)} W`;
+
+      updateROI(); renderHybridChart();
+    }
+
+    function updateROI() {
+      const eYear = computeAnnualEnergy(state.siteVeff);
+      const elecM = (eYear * 3000) / 1e6;
+      const checkinM = state.roiNights * 12 * 1.2 * 0.65;
+      const totalM = elecM + checkinM;
+      const payback = totalM > 0.1 ? (state.capex / totalM) : 99;
+
+      document.getElementById('roiCapex').textContent = `${state.capex} tr`;
+      document.getElementById('roiModelTag').textContent = state.modelKey === '750' ? 'AWM-750D' : state.modelKey === '1500' ? 'AWM-1500D' : 'Cấu hình CFD';
+      document.getElementById('roiElecVal').textContent = `${elecM.toFixed(2)} tr`;
+      document.getElementById('roiKwhSub').textContent = `${Math.round(eYear)} kWh/năm`;
+      document.getElementById('roiCheckinVal').textContent = `${checkinM.toFixed(1)} tr`;
+      document.getElementById('roiPayback').textContent = payback > 30 ? '> 30 năm' : `${payback.toFixed(1)} năm`;
+      document.getElementById('roiRedWarn').style.display = state.siteStatus === 'red' ? 'inline' : 'none';
+    }
+
+    function updateLiveUI(phys) {
+      const v = state.windLive, pRound = Math.round(phys.P);
+      const pctPower = Math.min(100, Math.round((phys.P / state.Prated) * 100));
+
+      document.getElementById('hudPowerVal').textContent = `${pRound} W`;
+      document.getElementById('hudPowerPct').textContent = `${pctPower}% / ${state.Prated} W`;
+      document.getElementById('hudPowerBar').style.width = `${pctPower}%`;
+      document.getElementById('hudWindRpm').textContent = `💨 ${v.toFixed(1)} m/s • 🔄 ${Math.round(phys.rpm)} v/ph • 🔇 ${phys.dB.toFixed(0)} dB`;
+      document.getElementById('hudZonePill').textContent = state.folded ? 'Đã hạ trụ' :
+        phys.zone === 'storm' ? 'Bão cấp 12' : phys.zone === 'brake' ? 'Phanh điện từ' : phys.zone === 'gen' ? 'Đang phát điện' : 'Chưa khởi động';
+
+      document.getElementById('valWindText').textContent = `${v.toFixed(1)} m/s`;
+      document.getElementById('kpiPower').textContent = `${pRound} W`;
+      document.getElementById('kpiPowerSub').textContent = `Định mức ${state.Prated} W`;
+      document.getElementById('kpiPowerPctText').textContent = `Đạt ${pctPower}% công suất đỉnh`;
+      document.getElementById('kpiRpm').textContent = `${Math.round(phys.rpm)} v/ph`;
+      document.getElementById('kpiNoise').textContent = `Độ ồn ~${phys.dB.toFixed(0)} dB(A)`;
+      document.getElementById('kpiArea').textContent = `${phys.A.toFixed(3)} m²`;
+      document.getElementById('kpiTorque').textContent = `${phys.torque.toFixed(1)} N·m`;
+      document.getElementById('kpiThrust').textContent = `F_T = ${phys.FT.toFixed(1)} N`;
+
+      document.getElementById('zoneNeedle').style.left = Math.max(0, Math.min(100, (v / 35) * 100)) + '%';
+
+      const card = document.getElementById('statusAlertCard'), title = document.getElementById('statusAlertTitle'),
+            desc = document.getElementById('statusAlertDesc'), tag = document.getElementById('zoneLiveTag'),
+            btnPanelFold = document.getElementById('btnPanelFoldNow'), hudBanner = document.getElementById('hudAlertBanner'),
+            hudText = document.getElementById('hudAlertText'), btnHudFold = document.getElementById('btnHudFoldNow');
+
+      if (state.folded) {
+        card.className = 'status-alert-card z-gen'; tag.textContent = 'Đã hạ trụ an toàn';
+        title.textContent = '✓ ĐÃ HẠ TRỤ KHỚP GẬP AN TOÀN CHỐNG BÃO';
+        desc.textContent = `Tải gió F_T đã giảm >85% (còn ${phys.FT.toFixed(1)} N). Bấm "Dựng lại trụ" khi hết bão.`;
+        btnPanelFold.style.display = 'none';
+        hudBanner.className = 'hud-banner safe-folded show';
+        hudText.textContent = '✓ ĐÃ HẠ TRỤ AN TOÀN CHỐNG BÃO (Giảm >85% tải gió)';
+        btnHudFold.style.display = 'none';
+      } else if (phys.zone === 'idle') {
+        card.className = 'status-alert-card z-idle'; tag.textContent = 'Vùng 1: Chưa khởi động';
+        title.textContent = '⏸ CHƯA ĐỦ GIÓ KHỞI ĐỘNG (< 2,5 m/s)';
+        desc.textContent = 'Gió dưới ngưỡng 2,5 m/s: 0 W, 0 v/ph.';
+        btnPanelFold.style.display = 'none'; hudBanner.className = 'hud-banner';
+      } else if (phys.zone === 'gen') {
+        card.className = 'status-alert-card z-gen'; tag.textContent = 'Vùng 2: Đang phát điện';
+        title.textContent = '✅ ĐANG PHÁT ĐIỆN ỔN ĐỊNH (2,5 – 14,0 m/s)';
+        desc.textContent = `Đang phát ${pRound} W ở ${Math.round(phys.rpm)} v/ph, vận hành êm dưới 45 dB(A).`;
+        btnPanelFold.style.display = 'none'; hudBanner.className = 'hud-banner';
+      } else if (phys.zone === 'brake') {
+        card.className = 'status-alert-card z-brake'; tag.textContent = 'Vùng 3: Phanh điện từ';
+        title.textContent = '⚡ PHANH ĐIỆN TỪ XẢ TẢI ĐANG KÍCH HOẠT (14 – 25 m/s)';
+        desc.textContent = `Cắt công suất phát về 0 W để bảo vệ máy phát, quay chậm an toàn còn ${Math.round(phys.rpm)} v/ph.`;
+        btnPanelFold.style.display = 'none';
+        hudBanner.className = 'hud-banner brake show';
+        hudText.textContent = `⚡ PHANH ĐIỆN TỪ (${v.toFixed(1)} m/s) — Cắt 0 W bảo vệ máy phát, hãm ${Math.round(phys.rpm)} v/ph`;
+        btnHudFold.style.display = 'none';
+      } else {
+        card.className = 'status-alert-card z-storm'; tag.textContent = 'Vùng 4: Bão cấp 12';
+        title.textContent = '🚨 BÃO CẤP 12 (IEC 61400-1) — KHÓA TRỤC RPM = 0, P = 0 W';
+        desc.textContent = 'Gió cực mạnh nguy hiểm! Bấm hạ trụ khớp gập ngay (15 phút) để giảm >85% tải gió.';
+        btnPanelFold.style.display = 'block';
+        hudBanner.className = 'hud-banner storm show';
+        hudText.textContent = '🚨 BÃO CẤP 12 (≥ 25 m/s) — KHÓA TRỤC RPM = 0, P = 0 W';
+        btnHudFold.style.display = 'inline-flex';
+      }
+
+      let rem = pRound;
+      const wifiOn = rem >= 15; if (wifiOn) rem -= 15;
+      const pathN = Math.min(10, Math.floor(rem / 10)); rem -= pathN * 10;
+      const gardenN = Math.min(8, Math.floor(rem / 15)); rem -= gardenN * 15;
+      const chargeN = Math.min(6, Math.floor(rem / 20)); rem -= chargeN * 20;
+
+      document.getElementById('loadList').innerHTML = `
+        <div class="load-item ${wifiOn ? 'on' : ''}"><span>📶 Wi-Fi (15W)</span><strong>${wifiOn ? 'Bật' : 'Tắt'}</strong></div>
+        <div class="load-item ${pathN > 0 ? 'on' : ''}"><span>💡 Đèn lối đi (10W)</span><strong>${pathN}/10 bóng</strong></div>
+        <div class="load-item ${gardenN > 0 ? 'on' : ''}"><span>🌿 Đèn sân vườn (15W)</span><strong>${gardenN}/8 bóng</strong></div>
+        <div class="load-item ${chargeN > 0 ? 'on' : ''}"><span>🔋 Sạc ĐT/iPad (20W)</span><strong>${chargeN}/6 cổng</strong></div>
+        <div class="load-item no-ac"><span>❄️ Điều hòa (1.000–1.500 W)</span><span>KHÔNG chạy được</span></div>
+      `;
+    }
+
+    const GLOSSARY = [
+      ['Giới hạn Betz (59,3%)', 'Giới hạn vật lý tối đa mọi tua-bin gió có thể trích xuất từ động năng gió (16/27).'],
+      ['Hệ số công suất C_p', 'Tỷ lệ năng lượng gió thực tế chuyển thành điện; Liam F1 đạt ~0,27–0,28.'],
+      ['Passive Yaw', 'Cơ chế tự xoay đón gió thụ động nhờ tâm áp lực CP nằm sau trục xoay Pivot.'],
+      ['Phanh điện từ xả tải', 'Tự động xả điện vào điện trở khi gió 14–25 m/s, cắt phát về 0 W và hãm vòng tua 8–30 v/ph.'],
+      ['Khớp gập bản lề (15 phút)', 'Cơ cấu hạ trụ thép 5,5 m nghiêng trái xuống sát đất trước bão cấp 12, giảm >85% tải gió.'],
+      ['Lực đẩy (+P) & Lực hút (-P)', 'Cặp áp suất tạo ra khi dòng khí uốn cong bám sát thành cánh xoắn ốc Archimedes.'],
+      ['Tỷ số tốc độ đầu cánh (TSR)', 'Tỷ số giữa vận tốc mép cánh và tốc độ gió; Liam F1 có TSR ≈ 1,85 nên quay êm.'],
+      ['Độ ồn dB(A)', 'Thang đo độ ồn theo tai người; Liam F1 dưới 45 dB(A), êm hơn tiếng sóng biển.'],
+      ['Hybrid Solar + Wind', 'Kết hợp điện mặt trời ban ngày và tua-bin gió ban đêm (18h–06h) ổn định ắc-quy 24h.'],
+      ['ROI Giá trị kép', 'Tính hoàn vốn gồm cả tiền điện tiết kiệm lẫn lợi nhuận phòng tăng thêm nhờ Check-in Xanh.']
+    ];
+    function renderGlossary(q = '') {
+      const k = q.trim().toLowerCase();
+      const items = GLOSSARY.filter(([t, d]) => !k || t.toLowerCase().includes(k) || d.toLowerCase().includes(k));
+      document.getElementById('glossaryList').innerHTML = items.map(([t, d]) =>
+        `<div style="padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--card);">
+          <strong style="font-size:0.86rem;color:var(--accent);">${escapeHtml(t)}</strong>
+          <p style="font-size:0.8rem;color:var(--muted);margin-top:3px;">${escapeHtml(d)}</p>
+        </div>`
+      ).join('') || '<p style="font-size:0.84rem;color:var(--muted);">Không tìm thấy khái niệm phù hợp.</p>';
+    }
+
+    const FB_KEY = 'liam_f1_v8_feedbacks';
+    function getFeedbacks() { try { return JSON.parse(localStorage.getItem(FB_KEY) || '[]'); } catch (e) { return []; } }
+    function renderReport() {
+      const list = getFeedbacks();
+      document.getElementById('repCount').textContent = list.length;
+      const avg = list.length ? (list.reduce((s, x) => s + Number(x.score || 0), 0) / list.length) : 0;
+      document.getElementById('repAvg').textContent = avg.toFixed(1);
+      document.getElementById('repList').innerHTML = list.length
+        ? list.slice().reverse().map(x => `
+            <div class="card-soft">
+              <div style="display:flex;justify-content:space-between;"><strong>${escapeHtml(x.name)}</strong><span>${'★'.repeat(x.score)}</span></div>
+              <p style="margin-top:4px;color:var(--muted);">${escapeHtml(x.note)}</p>
+              <div style="font-size:0.72rem;color:var(--muted);margin-top:4px;">${escapeHtml(x.time)}</div>
+            </div>`).join('')
+        : '<p style="color:var(--muted);">Chưa có phiếu nhận xét nào (khởi tạo trung thực từ 0 phiếu).</p>';
+    }
+
+    const SLIDES = [
+      ['1. Bài toán của Eco-Homestay / Farmstay', 'Cần giải pháp năng lượng xanh vận hành êm (&lt;45 dB), an toàn trước bão và tạo điểm nhấn kiến trúc Check-in độc đáo.'],
+      ['2. Giải pháp The Archimedes Liam F1', 'Tua-bin gió xoắn ốc 3 cánh lồng nhau 120°, khởi động từ 2,5 m/s, tự xoay đón gió thụ động (Passive Yaw).'],
+      ['3. Hệ trục 3D Right-Handed Y-Up (v8)', 'Khắc phục triệt để lỗi lộn ngược: mặt đất y=0, +Y hướng lên trời, người 1,7 m đứng thẳng bên phải, trụ 5,5 m có khớp gập hạ về bên trái, càng chữ C xanh rêu ôm dưới cánh.'],
+      ['4. Minh bạch 4 vùng an toàn gió', 'Vùng 1 (&lt;2,5 m/s) nghỉ • Vùng 2 (2,5–14 m/s) phát điện • Vùng 3 (14–25 m/s) phanh điện từ xả tải • Vùng 4 (≥25 m/s) khóa trục &amp; hạ trụ 15 phút.'],
+      ['5. Nguyên lý Kính lúp 2D Khe cánh', '100% hạt gió lượn cong trong lòng khe cánh, kết hợp lực đẩy (+P) và lực hút (-P) giúp quay êm và ổn định.'],
+      ['6. Cảnh báo kết cấu &amp; Thông số 2024+', 'Tuyệt đối không gắn lên mái lá/tôn (máy nặng 60–280 kg). Bắt buộc dựng trụ thép độc lập ≥ 5,5 m có khớp gập, cách phòng ngủ ≥ 10 m.'],
+      ['7. Hệ Hybrid 24h &amp; ROI Giá trị kép', 'Kết hợp Solar ban ngày + Liam F1 ban đêm. Hoàn vốn nhanh nhờ cộng hưởng tiền điện tiết kiệm và doanh thu đêm phòng tăng thêm.'],
+      ['8. Bước tiếp theo cho Chủ đầu tư', 'Chạy Site Check 3 bước ở Phần 1 để đo Đèn Xanh/Vàng/Đỏ, sau đó sao chép đề xuất cấu hình gửi đội kỹ thuật khảo sát thực địa.']
+    ];
+    let slideIdx = 0;
+    function renderSlide() {
+      document.getElementById('slideCounter').textContent = `Slide ${slideIdx + 1} / ${SLIDES.length}`;
+      document.getElementById('slideTitle').textContent = SLIDES[slideIdx][0];
+      document.getElementById('slideBody').innerHTML = SLIDES[slideIdx][1];
+    }
+
+    /* ==========================================================================
+       9. MAIN LOOP & BOOTAPP
+       ========================================================================== */
+    let lastTs = 0;
+    function mainLoop(ts) {
+      const dt = Math.min(0.05, (ts - (lastTs || ts)) / 1000);
+      lastTs = ts;
+      state.demoTime += dt;
+
+      if (state.gustOn) {
+        const gustWave = Math.sin(state.demoTime * 1.1) * 2.2 + Math.sin(state.demoTime * 2.7) * 1.1;
+        const targetV = Math.max(0, Math.min(35, state.windBase + gustWave));
+        state.windLive += (targetV - state.windLive) * Math.min(1, dt * 3.2);
+      } else {
+        state.windLive = state.windBase;
+      }
+
+      const phys = computePhysics(state.windLive);
+      if (state.playing && phys.rpm > 0) {
+        const radPerSec = (phys.rpm * 2 * Math.PI) / 60;
+        state.rotorAngle += radPerSec * dt * (state.slowMo ? 0.25 : 1.0) * 0.35;
+      }
+
+      try { updateLiveUI(phys); } catch (e) {}
+      try { render3DScene(dt, phys); } catch (e) {}
+      try { renderPassiveYaw(dt); } catch (e) {}
+      try { renderMagnifier2D(dt); } catch (e) {}
+      try { renderCheckinScene(dt, phys); } catch (e) {}
+      try { renderAudioWave(); } catch (e) {}
+      try { renderWindLeaves(dt); } catch (e) {}
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    function applyModel(key) {
+      state.modelKey = key;
+      document.getElementById('tab750').classList.toggle('active', key === '750');
+      document.getElementById('tab1500').classList.toggle('active', key === '1500');
+      document.getElementById('tabCFD').classList.toggle('active', key === 'cfd');
+      document.getElementById('cfdPanel').style.display = key === 'cfd' ? 'block' : 'none';
+
+      if (key === '750' || key === '1500') {
+        const m = MODELS[key];
+        state.D = m.D; state.Cp = m.Cp; state.Prated = m.Prated;
+        state.rpmMax = m.rpmMax; state.capex = m.capex;
+        state.alpha = 60; state.nose = 'std';
+        document.getElementById('rngCfdD').value = m.D; document.getElementById('valCfdD').textContent = m.D.toFixed(2) + ' m';
+        document.getElementById('rngCfdAlpha').value = 60; document.getElementById('valCfdAlpha').textContent = '60°';
+        document.getElementById('rngCfdCp').value = m.Cp; document.getElementById('valCfdCp').textContent = m.Cp.toFixed(2);
+        document.getElementById('selCfdNose').value = 'std';
+      }
+      updateSiteCheck();
+      updateLiveUI(computePhysics(state.windLive));
+    }
+
+    function updateMagStepUI() {
+      const s = MAG_STEPS[state.magStep];
+      document.getElementById('magStepBadge').textContent = s.title;
+      document.getElementById('magStepText').innerHTML = s.text;
+    }
+
+    function bootApp() {
+      // Self-check physics at AWM-1500D, v = 6.8 m/s
+      const chk = computePhysics(6.8, { ...MODELS['1500'], alpha: 60, nose: 'std', folded: false });
+      console.info('[Liam F1 v8 Unit Check @ 6.8 m/s]', {
+        A: chk.A.toFixed(3) + ' m²',
+        P: Math.round(chk.P) + ' W',
+        RPM: Math.round(chk.rpm),
+        torque: chk.torque.toFixed(1) + ' N·m',
+        FT: chk.FT.toFixed(1) + ' N'
+      });
+
+      const c3d = document.getElementById('canvas3d');
+      const btnTouchLock = document.getElementById('btnTouchLock');
+      if (window.innerWidth < 768) {
+        btnTouchLock.style.display = 'inline-flex';
+        c3d.className = state.touchLocked ? 'touch-locked' : 'touch-free';
+      }
+      btnTouchLock.addEventListener('click', () => {
+        state.touchLocked = !state.touchLocked;
+        c3d.className = state.touchLocked ? 'touch-locked' : 'touch-free';
+        btnTouchLock.textContent = state.touchLocked ? '🔒 Khóa xoay 3D' : '🔓 Mở xoay 3D';
+      });
+
+      let dragging = false, lx = 0, ly = 0;
+      c3d.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' && state.touchLocked) return;
+        dragging = true; lx = e.clientX; ly = e.clientY;
+        c3d.setPointerCapture(e.pointerId);
+      });
+      c3d.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        state.camYaw -= dx * 0.008;
+        state.camPitch = Math.max(-0.02, Math.min(1.10, state.camPitch + dy * 0.006));
+        lx = e.clientX; ly = e.clientY;
+      });
+      c3d.addEventListener('pointerup', () => { dragging = false; });
+      c3d.addEventListener('pointercancel', () => { dragging = false; });
+      c3d.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        state.camDistMul = Math.max(0.40, Math.min(1.65, state.camDistMul + (e.deltaY > 0 ? 0.06 : -0.06)));
+        document.getElementById('rngCamDist').value = state.camDistMul.toFixed(2);
+        document.getElementById('valCamDist').textContent = state.camDistMul.toFixed(2) + '×';
+      }, { passive: false });
+
+      document.querySelectorAll('.wind-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.windMode = btn.dataset.mode;
+          document.querySelectorAll('.wind-mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      document.getElementById('btnMobileMenu').addEventListener('click', () => document.getElementById('mobileNav').classList.toggle('open'));
+      document.querySelectorAll('#mobileNav a').forEach(a => a.addEventListener('click', () => document.getElementById('mobileNav').classList.remove('open')));
+      document.getElementById('btnToggleDark').addEventListener('click', (e) => {
+        state.dark = !state.dark; document.body.classList.toggle('dark', state.dark);
+        e.currentTarget.textContent = state.dark ? '☀️ Sáng' : '🌙 Tối';
+        renderHybridChart();
+      });
+      document.getElementById('btnToggleWindFx').addEventListener('click', (e) => {
+        state.windFxOn = !state.windFxOn; e.currentTarget.classList.toggle('active', state.windFxOn);
+      });
+
+      let lastScrollY = window.scrollY;
+      window.addEventListener('scroll', () => {
+        const y = window.scrollY; state.scrollVel = (y - lastScrollY) * 0.65; lastScrollY = y;
+        const maxS = document.documentElement.scrollHeight - window.innerHeight;
+        document.getElementById('scrollProgress').style.width = (maxS > 0 ? (y / maxS) * 100 : 0) + '%';
+      }, { passive: true });
+
+      ['siteRegion', 'siteObstacle', 'siteDist'].forEach(id => document.getElementById(id).addEventListener('change', updateSiteCheck));
+      document.getElementById('btnApplySiteWind').addEventListener('click', () => {
+        state.windBase = state.siteVeff; state.windLive = state.siteVeff;
+        document.getElementById('rngWind').value = state.siteVeff;
+        updateLiveUI(computePhysics(state.windLive));
+        document.getElementById('sec2').scrollIntoView({ behavior: 'smooth' });
+        showToast(`Đã áp dụng gió thực tế ${state.siteVeff} m/s lên mô phỏng 3D!`);
+      });
+
+      document.getElementById('btnModeOwner').addEventListener('click', (e) => {
+        e.currentTarget.classList.add('active'); document.getElementById('btnModeCFD').classList.remove('active');
+        document.querySelectorAll('.tech-only').forEach(el => el.style.display = 'none');
+        if (state.modelKey === 'cfd') applyModel('1500');
+      });
+      document.getElementById('btnModeCFD').addEventListener('click', (e) => {
+        e.currentTarget.classList.add('active'); document.getElementById('btnModeOwner').classList.remove('active');
+        document.querySelectorAll('.tech-only').forEach(el => el.style.display = '');
+      });
+
+      document.getElementById('tab750').addEventListener('click', () => applyModel('750'));
+      document.getElementById('tab1500').addEventListener('click', () => applyModel('1500'));
+      document.getElementById('tabCFD').addEventListener('click', () => applyModel('cfd'));
+
+      const setWindInstant = (val) => {
+        state.windBase = val; if (!state.gustOn) state.windLive = val;
+        updateLiveUI(computePhysics(state.windLive));
+      };
+      document.getElementById('rngWind').addEventListener('input', (e) => setWindInstant(parseFloat(e.target.value)));
+      document.getElementById('rngWind').addEventListener('change', (e) => setWindInstant(parseFloat(e.target.value)));
+      document.querySelectorAll('.wind-preset').forEach(b => b.addEventListener('click', () => {
+        const v = parseFloat(b.dataset.v); document.getElementById('rngWind').value = v; setWindInstant(v);
+      }));
+
+      const setTransp = (pct) => {
+        state.bladeOpacity = 1 - (pct / 100);
+        document.getElementById('rngTransp').value = pct;
+        document.getElementById('valTransp').textContent = pct === 0 ? '0% (Đặc)' : `${pct}%`;
+      };
+      document.getElementById('rngTransp').addEventListener('input', (e) => setTransp(parseInt(e.target.value, 10)));
+
+      const resetCam = () => {
+        state.camYaw = 0.42; state.camPitch = 0.14; state.camDistMul = 1.0;
+        document.getElementById('rngCamDist').value = 1.0; document.getElementById('valCamDist').textContent = '1.00×';
+        setTransp(0);
+        document.getElementById('btnCamOverview').classList.add('active');
+        document.getElementById('btnCamBlade').classList.remove('active');
+      };
+      document.getElementById('btnCamOverview').addEventListener('click', resetCam);
+      document.getElementById('btnResetCam').addEventListener('click', resetCam);
+      document.getElementById('btnCamBlade').addEventListener('click', (e) => {
+        state.camYaw = 0.72; state.camPitch = 0.08; state.camDistMul = 0.48;
+        document.getElementById('rngCamDist').value = 0.48; document.getElementById('valCamDist').textContent = '0.48×';
+        setTransp(55);
+        e.currentTarget.classList.add('active'); document.getElementById('btnCamOverview').classList.remove('active');
+      });
+
+      const toggleFold = () => {
+        state.folded = !state.folded;
+        document.getElementById('btnFoldPole').classList.toggle('active', state.folded);
+        document.getElementById('btnFoldPole').textContent = state.folded ? '⬆️ Dựng lại trụ' : 'Hạ trụ khớp gập (15 phút)';
+        updateLiveUI(computePhysics(state.windLive));
+      };
+      document.getElementById('btnFoldPole').addEventListener('click', toggleFold);
+      document.getElementById('btnHudFoldNow').addEventListener('click', toggleFold);
+      document.getElementById('btnPanelFoldNow').addEventListener('click', toggleFold);
+
+      document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+        state.playing = !state.playing; e.currentTarget.textContent = state.playing ? '⏸ Dừng' : '▶ Chạy';
+      });
+      document.getElementById('btnSlowMo').addEventListener('click', (e) => {
+        state.slowMo = !state.slowMo; e.currentTarget.classList.toggle('active', state.slowMo);
+      });
+      document.getElementById('btnGust').addEventListener('click', (e) => {
+        state.gustOn = !state.gustOn; e.currentTarget.classList.toggle('active', state.gustOn);
+      });
+      document.getElementById('rngCamDist').addEventListener('input', (e) => {
+        state.camDistMul = parseFloat(e.target.value); document.getElementById('valCamDist').textContent = state.camDistMul.toFixed(2) + '×';
+      });
+
+      document.querySelectorAll('#swatchRow .swatch-btn[data-color]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bladeColor = btn.dataset.color;
+          document.querySelectorAll('#swatchRow .swatch-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+      document.getElementById('customColorPicker').addEventListener('input', (e) => {
+        state.bladeColor = e.target.value;
+        document.querySelectorAll('#swatchRow .swatch-btn').forEach(b => b.classList.remove('active'));
+      });
+
+      document.getElementById('rngCfdD').addEventListener('input', (e) => {
+        state.D = parseFloat(e.target.value); document.getElementById('valCfdD').textContent = state.D.toFixed(2) + ' m';
+        updateSiteCheck(); updateLiveUI(computePhysics(state.windLive));
+      });
+      document.getElementById('rngCfdAlpha').addEventListener('input', (e) => {
+        state.alpha = parseInt(e.target.value, 10); document.getElementById('valCfdAlpha').textContent = state.alpha + '°';
+        updateLiveUI(computePhysics(state.windLive));
+      });
+      document.getElementById('rngCfdCp').addEventListener('input', (e) => {
+        state.Cp = parseFloat(e.target.value); document.getElementById('valCfdCp').textContent = state.Cp.toFixed(2);
+        updateSiteCheck(); updateLiveUI(computePhysics(state.windLive));
+      });
+      document.getElementById('selCfdNose').addEventListener('change', (e) => {
+        state.nose = e.target.value; updateSiteCheck(); updateLiveUI(computePhysics(state.windLive));
+      });
+
+      document.getElementById('btnYawAuto').addEventListener('click', (e) => {
+        state.yawAuto = !state.yawAuto; e.currentTarget.classList.toggle('active', state.yawAuto);
+      });
+      document.getElementById('btnYawWindDrift').addEventListener('click', (e) => {
+        state.yawWindDrift = !state.yawWindDrift; e.currentTarget.classList.toggle('active', state.yawWindDrift);
+      });
+      document.getElementById('rngYawDeg').addEventListener('input', (e) => {
+        state.yawWindDrift = false; document.getElementById('btnYawWindDrift').classList.remove('active');
+        state.yawWindDeg = parseInt(e.target.value, 10); document.getElementById('valYawDeg').textContent = state.yawWindDeg + '°';
+      });
+      document.querySelectorAll('.yaw-preset').forEach(b => b.addEventListener('click', () => {
+        state.yawWindDrift = false; document.getElementById('btnYawWindDrift').classList.remove('active');
+        state.yawWindDeg = parseInt(b.dataset.deg, 10);
+        document.getElementById('rngYawDeg').value = state.yawWindDeg;
+        document.getElementById('valYawDeg').textContent = state.yawWindDeg + '°';
+      }));
+
+      document.getElementById('btnMagTab1').addEventListener('click', (e) => {
+        state.magTab = 1; e.currentTarget.classList.add('active'); document.getElementById('btnMagTab2').classList.remove('active');
+      });
+      document.getElementById('btnMagTab2').addEventListener('click', (e) => {
+        state.magTab = 2; e.currentTarget.classList.add('active'); document.getElementById('btnMagTab1').classList.remove('active');
+      });
+      document.getElementById('btnMagPrev').addEventListener('click', () => {
+        state.magStep = (state.magStep + MAG_STEPS.length - 1) % MAG_STEPS.length; updateMagStepUI();
+      });
+      document.getElementById('btnMagNext').addEventListener('click', () => {
+        state.magStep = (state.magStep + 1) % MAG_STEPS.length; updateMagStepUI();
+      });
+      let magTimer = null;
+      document.getElementById('btnMagAuto').addEventListener('click', (e) => {
+        state.magAuto = !state.magAuto; e.currentTarget.classList.toggle('active', state.magAuto);
+        if (state.magAuto) magTimer = setInterval(() => { state.magStep = (state.magStep + 1) % MAG_STEPS.length; updateMagStepUI(); }, 4000);
+        else clearInterval(magTimer);
+      });
+
+      document.querySelectorAll('.scene-btn').forEach(b => b.addEventListener('click', () => {
+        state.sceneType = b.dataset.scene;
+        document.querySelectorAll('.scene-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+      }));
+      document.getElementById('rngSceneLight').addEventListener('input', (e) => {
+        state.sceneLight = Number(e.target.value);
+        document.getElementById('valSceneLight').textContent = state.sceneLight + '%';
+      });
+      document.getElementById('rngRoiNights').addEventListener('input', (e) => {
+        state.roiNights = parseInt(e.target.value, 10); document.getElementById('valRoiNights').textContent = `${state.roiNights} đêm/tháng`;
+        updateROI();
+      });
+
+      document.getElementById('btnAudioBell').addEventListener('click', playTestBell);
+      document.getElementById('btnAudioStop').addEventListener('click', stopAudio);
+      document.querySelectorAll('.audio-src').forEach(b => b.addEventListener('click', () => startAudioSource(b.dataset.src)));
+      document.getElementById('rngAudioVol').addEventListener('input', (e) => {
+        document.getElementById('valAudioVol').textContent = e.target.value + '%';
+        if (audioActiveType) startAudioSource(audioActiveType);
+      });
+
+      document.getElementById('glossarySearch').addEventListener('input', (e) => renderGlossary(e.target.value));
+      document.getElementById('btnCopyProposal').addEventListener('click', () => {
+        const ph = computePhysics(state.siteVeff, { ...state, folded: false });
+        const eYear = Math.round(computeAnnualEnergy(state.siteVeff));
+        const txt = `ĐỀ XUẤT LIAM F1 VIETNAM\n- Mẫu: ${state.modelKey === '750' ? 'AWM-750D' : 'AWM-1500D'}\n- Gió thực tế v_eff: ${state.siteVeff} m/s\n- Công suất TB: ${Math.round(ph.P)} W (~${eYear} kWh/năm)\n- Kết cấu: Trụ thép độc lập >= 5,5 m có khớp gập 15 phút, cách phòng ngủ >= 10 m.`;
+        const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        showToast('Đã sao chép bản tóm tắt cấu hình!');
+      });
+
+      document.getElementById('feedbackForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const list = getFeedbacks();
+        list.push({
+          name: document.getElementById('fbName').value.trim(),
+          score: parseInt(document.getElementById('fbScore').value, 10),
+          note: document.getElementById('fbNote').value.trim(),
+          time: new Date().toLocaleString('vi-VN')
+        });
+        localStorage.setItem(FB_KEY, JSON.stringify(list));
+        e.target.reset(); renderReport(); showToast('Đã lưu nhận xét vào Góc Báo cáo!');
+      });
+
+      document.getElementById('btnOpenReport').addEventListener('click', () => {
+        renderReport(); document.getElementById('reportDrawerBackdrop').classList.add('open');
+      });
+      document.getElementById('btnCloseReport').addEventListener('click', () => {
+        document.getElementById('reportDrawerBackdrop').classList.remove('open');
+      });
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const list = getFeedbacks();
+        const rows = [['Ten', 'Diem', 'GhiChu', 'ThoiGian'], ...list.map(x => [x.name, x.score, x.note, x.time])];
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'liam-f1-vietnam-report.csv'; a.click();
+        showToast('Đã xuất file CSV UTF-8!');
+      });
+
+      document.getElementById('btnOpenSlides').addEventListener('click', () => {
+        slideIdx = 0; renderSlide(); document.getElementById('slideModal').classList.add('open');
+      });
+      document.getElementById('btnCloseSlides').addEventListener('click', () => document.getElementById('slideModal').classList.remove('open'));
+      document.getElementById('btnSlidePrev').addEventListener('click', () => { slideIdx = (slideIdx + SLIDES.length - 1) % SLIDES.length; renderSlide(); });
+      document.getElementById('btnSlideNext').addEventListener('click', () => { slideIdx = (slideIdx + 1) % SLIDES.length; renderSlide(); });
+      window.addEventListener('keydown', (e) => {
+        if (!document.getElementById('slideModal').classList.contains('open')) return;
+        if (e.key === 'Escape') document.getElementById('slideModal').classList.remove('open');
+        if (e.key === 'ArrowRight') { slideIdx = (slideIdx + 1) % SLIDES.length; renderSlide(); }
+        if (e.key === 'ArrowLeft') { slideIdx = (slideIdx + SLIDES.length - 1) % SLIDES.length; renderSlide(); }
+      });
+
+      updateMagStepUI(); renderGlossary(); updateSiteCheck(); updateLiveUI(computePhysics(state.windLive)); renderReport();
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.addEventListener('load', bootApp);
+  </script>
+</body>
+</html>
